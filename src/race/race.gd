@@ -269,7 +269,7 @@ func _setup_views() -> void:
 			var sv := SubViewport.new()
 			sv.audio_listener_enable_3d = k == 0
 			sv.msaa_3d = Viewport.MSAA_DISABLED
-			sv.scaling_3d_scale = 1.0 if Game.quality >= 1 else 0.75
+			sv.scaling_3d_scale = 1.0 if Game.quality >= 1 else 0.75  # sub-viewports already render at UI resolution
 			svc.add_child(sv)
 			var cam := ChaseCamera.new()
 			cam.track = track

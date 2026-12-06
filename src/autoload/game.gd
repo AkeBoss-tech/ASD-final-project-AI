@@ -123,8 +123,8 @@ func _process(delta: float) -> void:
 	_perf_n += 1
 	_perf_worst = maxf(_perf_worst, delta)
 	if _perf_t >= 3.0:
-		print("PERF fps=%.1f worst=%.0fms proc=%.1fms phys=%.1fms draws=%d prims=%dk objs=%d nodes=%d" % [
-			_perf_n / _perf_t, _perf_worst * 1000.0,
+		print("PERF scale=%.2f win=%s fps=%.1f worst=%.0fms proc=%.1fms phys=%.1fms draws=%d prims=%dk objs=%d nodes=%d" % [
+			get_viewport().scaling_3d_scale, str(DisplayServer.window_get_size()), _perf_n / _perf_t, _perf_worst * 1000.0,
 			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
@@ -233,8 +233,26 @@ func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"), linear_to_db(maxf(sfx_volume, 0.0001)))
 	var vp := get_viewport()
 	if vp:
-		vp.msaa_3d = Viewport.MSAA_2X if quality >= 2 else Viewport.MSAA_DISABLED
-		vp.scaling_3d_scale = 1.0 if quality >= 1 else 0.75
+		vp.msaa_3d = Viewport.MSAA_2X if quality >= 2 and not OS.has_feature("web") else Viewport.MSAA_DISABLED
+		vp.scaling_3d_scale = render_scale(Vector2(DisplayServer.window_get_size()))
+		if not vp.size_changed.is_connected(_on_resized):
+			vp.size_changed.connect(_on_resized)
+
+func _on_resized() -> void:
+	var vp := get_viewport()
+	if vp:
+		vp.scaling_3d_scale = render_scale(Vector2(DisplayServer.window_get_size()))
+
+## 3D render scale for a view of `px` real pixels. On the web the canvas runs at
+## the screen's device pixel ratio (2x on Retina), so cap the 3D pixel count and
+## let the UI stay sharp.
+func render_scale(px: Vector2) -> float:
+	var base := 1.0 if quality >= 1 else 0.75
+	if not OS.has_feature("web"):
+		return base
+	var budget: float = [0.75, 1.2, 2.0][clampi(quality, 0, 2)] * 1000000.0
+	var area := maxf(px.x * px.y, 1.0)
+	return clampf(minf(1.0, sqrt(budget / area)), 0.35, 1.0)
 
 # --- save ---------------------------------------------------------------------
 

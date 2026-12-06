@@ -7,6 +7,7 @@ var bg_race: Node
 var layer: CanvasLayer
 var root: Control
 var content: Control
+var scroller: ScrollContainer
 var title_box: Control
 var _back_cb: Callable
 var _pick_player := 0
@@ -36,9 +37,17 @@ func _ready() -> void:
 	shade.color = Color(0.02, 0.02, 0.06, 0.35)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(shade)
+	# Pages are laid out on a 1280x720 canvas; taller pages scroll.
+	scroller = ScrollContainer.new()
+	scroller.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroller.follow_focus = true
+	root.add_child(scroller)
 	content = Control.new()
-	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(content)
+	content.mouse_filter = Control.MOUSE_FILTER_PASS
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroller.add_child(content)
 	Sfx.play_music()
 	Sfx.set_music_duck(0.0)
 	_show_title()
@@ -60,9 +69,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		_back_cb.call()
 		get_viewport().set_input_as_handled()
 
+## Grow the page to cover everything placed on it so the scroller can reach it.
+func _fit_content() -> void:
+	if content == null:
+		return
+	var bottom := 0.0
+	for c in content.get_children():
+		if c is Control and not c.is_queued_for_deletion() and c.visible and c.anchor_bottom == 0.0:
+			bottom = maxf(bottom, c.position.y + c.size.y * c.scale.y + 32.0)
+	var want := Vector2(0.0, bottom)
+	if not content.custom_minimum_size.is_equal_approx(want):
+		content.custom_minimum_size = want
+
 func _clear() -> void:
 	for c in content.get_children():
 		c.queue_free()
+	if scroller:
+		scroller.scroll_vertical = 0
 	_back_cb = Callable()
 
 func _header(text: String, sub := "") -> VBoxContainer:
@@ -76,6 +99,10 @@ func _header(text: String, sub := "") -> VBoxContainer:
 
 func _anim_in(n: Control) -> void:
 	n.modulate.a = 0.0
+	if n.anchor_left != 0.0 or n.anchor_top != 0.0:
+		# Anchored nodes may not be laid out yet; fade only.
+		n.create_tween().tween_property(n, "modulate:a", 1.0, 0.25)
+		return
 	var off := n.position
 	n.position = off + Vector2(-40, 0)
 	var tw := create_tween().set_parallel()
@@ -89,8 +116,10 @@ func _show_title() -> void:
 	var center := VBoxContainer.new()
 	center.set_anchors_preset(Control.PRESET_CENTER)
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	center.size = Vector2(1000, 420)
-	center.position = Vector2(-500, -260)
+	center.offset_left = -500
+	center.offset_right = 500
+	center.offset_top = -260
+	center.offset_bottom = 160
 	content.add_child(center)
 	var t1 := UIStyle.label("KENNY'S", 64, UIStyle.TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var t2 := UIStyle.label("RACING GAME", 104, UIStyle.ACCENT, true, HORIZONTAL_ALIGNMENT_CENTER)
@@ -106,8 +135,10 @@ func _show_title() -> void:
 	center.add_child(press)
 	var foot := UIStyle.label("Originally by Akash Dubey, Bryan Ly & Ani Tiwary  ·  AI remaster", 16, UIStyle.DIM, false, HORIZONTAL_ALIGNMENT_CENTER)
 	foot.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	foot.position = Vector2(-500, -40)
-	foot.size = Vector2(1000, 24)
+	foot.offset_left = -500
+	foot.offset_right = 500
+	foot.offset_top = -40
+	foot.offset_bottom = -16
 	content.add_child(foot)
 	press.grab_focus()
 	var tw := t2.create_tween().set_loops()
@@ -241,6 +272,7 @@ func _ensure_preview() -> SubViewportContainer:
 	return svc
 
 func _process(delta: float) -> void:
+	_fit_content()
 	if _preview_pivot and is_instance_valid(_preview_pivot):
 		_preview_pivot.rotation.y += delta * 0.6
 
@@ -248,7 +280,7 @@ func _show_cars() -> void:
 	_clear()
 	_back_cb = _show_main if _pick_player == 0 else func(): _pick_player = 0; _show_cars()
 	var who := "" if not Game.is_split() else ("PLAYER %d · " % (_pick_player + 1))
-	var hv := _header(who + "CHOOSE YOUR CAR", "◀ ▶ to browse   ·   Buy cars and upgrades with credits earned from racing")
+	var hv := _header(who + "CHOOSE YOUR CAR", "‹ › to browse   ·   Buy cars and upgrades with credits earned from racing")
 	var credits_l := UIStyle.label("", 28, UIStyle.ACCENT, true)
 	hv.add_child(credits_l)
 	_car_index = CarDB.index_of(Game.car_ids[_pick_player])
@@ -303,7 +335,7 @@ func _show_cars() -> void:
 	var paint_row := HBoxContainer.new()
 	paint_row.add_theme_constant_override("separation", 6)
 	v.add_child(paint_row)
-	var paint_b := UIStyle.button("Paint ▶", func(): _paint_index = (_paint_index + 1) % (CarDB.PAINTS.size() + 1); _refresh_car(), 16)
+	var paint_b := UIStyle.button("Paint ›", func(): _paint_index = (_paint_index + 1) % (CarDB.PAINTS.size() + 1); _refresh_car(), 16)
 	paint_row.add_child(paint_b)
 	var swatches := HBoxContainer.new()
 	swatches.add_theme_constant_override("separation", 6)
@@ -314,10 +346,10 @@ func _show_cars() -> void:
 	var nav := HBoxContainer.new()
 	nav.add_theme_constant_override("separation", 10)
 	v.add_child(nav)
-	var prev := UIStyle.button("◀", func(): _cycle_car(-1))
+	var prev := UIStyle.button("‹", func(): _cycle_car(-1))
 	var go := UIStyle.button("SELECT", _confirm_car)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var next := UIStyle.button("▶", func(): _cycle_car(1))
+	var next := UIStyle.button("›", func(): _cycle_car(1))
 	nav.add_child(prev)
 	nav.add_child(go)
 	nav.add_child(next)
@@ -380,7 +412,7 @@ func _refresh_car() -> void:
 			var nl := UIStyle.label(u.name.to_upper(), 16, UIStyle.DIM, true)
 			nl.custom_minimum_size = Vector2(80, 0)
 			row.add_child(nl)
-			row.add_child(UIStyle.label("■".repeat(lvl) + "□".repeat(3 - lvl), 18, UIStyle.ACCENT))
+			row.add_child(UIStyle.pips(lvl, 3))
 			var cost: int = CarDB.UPGRADE_COST[lvl] if lvl < 3 else 0
 			var b := UIStyle.button("MAX" if lvl >= 3 else "+ %d CR" % cost, func():
 				if Game.buy_upgrade(cd.id, u.id):
@@ -407,9 +439,11 @@ func _refresh_car() -> void:
 	car.set_physics_process(false)
 	car.collision_layer = 0
 	car.collision_mask = 0
+	car.set_process(false)
 	for list in [car.smoke, car.sparks, car.flames]:
 		for e in list:
 			e.queue_free()
+		list.clear()
 	if not unlocked:
 		var stack: Array = [car.body_pivot]
 		while not stack.is_empty():
@@ -664,7 +698,7 @@ func _show_cups() -> void:
 		p.add_child(v)
 		v.add_child(UIStyle.label(cup.name.to_upper(), 30, cup.color, true))
 		var best: int = Game.cups.get(cup.id, 99)
-		var trophy: String = ["", "🏆 GOLD", "🥈 SILVER", "🥉 BRONZE"][best] if best <= 3 else "No trophy yet"
+		var trophy: String = ["", "GOLD TROPHY", "SILVER TROPHY", "BRONZE TROPHY"][best] if best <= 3 else "No trophy yet"
 		v.add_child(UIStyle.label(trophy, 18, UIStyle.ACCENT2))
 		for tid in cup.tracks:
 			v.add_child(UIStyle.label("· " + TrackDefs.get_track(tid).name, 18, UIStyle.TEXT))
@@ -802,7 +836,7 @@ func _show_rivals() -> void:
 	for d in CarDB.DRIVERS:
 		var stars := int(round(d.rating * 5.0))
 		g.add_child(UIStyle.label(d.name, 20, d.paint.lightened(0.2), true))
-		g.add_child(UIStyle.label("★".repeat(stars) + "☆".repeat(5 - stars), 18, UIStyle.ACCENT))
+		g.add_child(UIStyle.pips(stars, 5))
 		g.add_child(UIStyle.label(String(d.style).capitalize() + " · " + CarDB.STYLES[d.style], 17, UIStyle.TEXT))
 	var back := UIStyle.button("Back", _show_main)
 	back.position = Vector2(60, 640)
@@ -818,7 +852,7 @@ func _show_help() -> void:
 	content.add_child(p)
 	var l := UIStyle.label("""DRIVE        W A S D  or  Arrow keys  ·  Gamepad: RT / LT / Left stick
 DRIFT         Hold SPACE while turning. Keep holding to charge sparks:
-                  blue → orange → purple. Let go for a turbo boost!
+                  blue › orange › purple. Let go for a turbo boost!
 NITRO         Hold SHIFT to burn nitro. Earn it by drifting, catching air,
                   and slipstreaming behind other cars.
 BOOST PADS   Drive over the glowing chevrons for a free burst.

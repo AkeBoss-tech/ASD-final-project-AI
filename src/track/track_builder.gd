@@ -836,7 +836,7 @@ static func make_environment(theme: Dictionary, quality: int, track_def: Diction
 	env.fog_light_color = theme.fog
 	env.fog_density = theme.fog_density * 0.6
 	env.fog_sky_affect = 0.0 if theme.get("night", false) else 0.3
-	env.glow_enabled = quality > 0
+	env.glow_enabled = quality > (1 if OS.has_feature("web") else 0)
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.05
 	env.glow_hdr_threshold = 1.0

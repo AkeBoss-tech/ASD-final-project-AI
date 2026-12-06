@@ -180,7 +180,7 @@ func _update_board() -> void:
 		var l: Label = board.get_child(k)
 		var tag := ""
 		if c.finished:
-			tag = "  ✓"
+			tag = "  · FIN"
 		l.text = "%d  %s%s" % [k + 1, c.driver_name, tag]
 		var col := UIStyle.TEXT
 		if c == car:

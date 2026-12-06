@@ -89,6 +89,27 @@ static func theme() -> Theme:
 	_theme = t
 	return t
 
+## A row of small rounded pips (upgrade levels, ratings): `filled` of `total` lit.
+static func pips(filled: int, total: int, color := ACCENT, size := 12.0) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for i in total:
+		var p := Panel.new()
+		p.custom_minimum_size = Vector2(size, size)
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(int(size / 2.0))
+		if i < filled:
+			sb.bg_color = color
+		else:
+			sb.bg_color = Color(1, 1, 1, 0.08)
+			sb.set_border_width_all(2)
+			sb.border_color = Color(color, 0.55)
+		p.add_theme_stylebox_override("panel", sb)
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(p)
+	return h
+
 static func label(text: String, size := 22, color := TEXT, sporty := false, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = text

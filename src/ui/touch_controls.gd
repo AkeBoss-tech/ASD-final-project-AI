@@ -8,12 +8,12 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Game.touch_active = true
 	Game.touch_throttle = 1.0
-	_btn("◀", "p1_left", Vector2(30, -190), 150, Control.PRESET_BOTTOM_LEFT)
-	_btn("▶", "p1_right", Vector2(200, -190), 150, Control.PRESET_BOTTOM_LEFT)
+	_btn("‹", "p1_left", Vector2(30, -190), 150, Control.PRESET_BOTTOM_LEFT)
+	_btn("›", "p1_right", Vector2(200, -190), 150, Control.PRESET_BOTTOM_LEFT)
 	_btn("BRAKE", "p1_brake", Vector2(-170, -190), 140, Control.PRESET_BOTTOM_RIGHT)
 	_btn("DRIFT", "p1_drift", Vector2(-330, -160), 140, Control.PRESET_BOTTOM_RIGHT)
 	_btn("NITRO", "p1_boost", Vector2(-170, -350), 140, Control.PRESET_BOTTOM_RIGHT)
-	_btn("↺", "p1_reset", Vector2(-110, 150), 80, Control.PRESET_TOP_RIGHT)
+	_btn("R", "p1_reset", Vector2(-110, 150), 80, Control.PRESET_TOP_RIGHT)
 
 func _exit_tree() -> void:
 	Game.touch_active = false
