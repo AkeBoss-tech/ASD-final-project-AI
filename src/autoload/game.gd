@@ -63,6 +63,11 @@ var last_award := 0
 var stats := {"races": 0, "wins": 0, "drifts": 0, "airtime": 0.0}
 
 var autotest := {}
+var perf_log := false
+var dbg_off := {}
+var _perf_t := 0.0
+var _perf_n := 0
+var _perf_worst := 0.0
 
 # Touch input (written by TouchControls)
 var touch_active := false
@@ -79,7 +84,22 @@ func _ready() -> void:
 	configure_inputs(false)
 	show_touch = DisplayServer.is_touchscreen_available()
 	apply_settings()
-	for a in OS.get_cmdline_user_args():
+	var args := Array(OS.get_cmdline_user_args())
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("window.location.search", true)
+		if q is String:
+			for kv in String(q).trim_prefix("?").split("&", false):
+				args.append("--" + kv)
+	for a: String in args:
+		if a.begins_with("--perf"):
+			perf_log = true
+		if a.begins_with("--off="):
+			for k in a.substr(6).split(",", false):
+				dbg_off[k] = true
+		if a.begins_with("--q="):
+			quality = int(a.substr(4))
+			apply_settings()
+	for a: String in args:
 		if a.begins_with("--autotest="):
 			var parts := a.substr(11).split(",")
 			autotest = {"track": parts[0], "shots": parts.size() > 1 and parts[1] == "shots", "time": 0.0}
@@ -95,6 +115,25 @@ func _ready() -> void:
 			else:
 				rules["handling"] = 1
 			call_deferred("start_race")
+
+func _process(delta: float) -> void:
+	if not perf_log:
+		return
+	_perf_t += delta
+	_perf_n += 1
+	_perf_worst = maxf(_perf_worst, delta)
+	if _perf_t >= 3.0:
+		print("PERF fps=%.1f worst=%.0fms proc=%.1fms phys=%.1fms draws=%d prims=%dk objs=%d nodes=%d" % [
+			_perf_n / _perf_t, _perf_worst * 1000.0,
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000),
+			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+			Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+		_perf_t = 0.0
+		_perf_n = 0
+		_perf_worst = 0.0
 
 # --- inputs -------------------------------------------------------------------
 

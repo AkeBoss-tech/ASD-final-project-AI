@@ -848,4 +848,16 @@ static func make_environment(theme: Dictionary, quality: int, track_def: Diction
 	sun.directional_shadow_max_distance = 140.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if quality < 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_bias = 0.08
+	var off: Dictionary = Game.dbg_off
+	if off.has("sky"):
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = theme.sky_horizon
+	if off.has("shadow"):
+		sun.shadow_enabled = false
+	if off.has("glow"):
+		env.glow_enabled = false
+	if off.has("fog"):
+		env.fog_enabled = false
+	if off.has("tonemap"):
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	return [env, sun]

@@ -110,7 +110,7 @@ func _show_title() -> void:
 	foot.size = Vector2(1000, 24)
 	content.add_child(foot)
 	press.grab_focus()
-	var tw := create_tween().set_loops()
+	var tw := t2.create_tween().set_loops()
 	tw.tween_property(t2, "modulate", Color(1.15, 1.15, 1.15), 0.8)
 	tw.tween_property(t2, "modulate", Color(1, 1, 1), 0.8)
 	_anim_in(center)

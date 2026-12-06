@@ -220,106 +220,111 @@ vec3 space(vec3 d){
 }
 
 void sky(){
-	vec3 d = normalize(EYEDIR);
-	vec3 col;
-	vec3 look = d;
-	float bh_r = 99.0;
-	vec2 bh_uv = vec2(0.0);
-	if (blackhole > 0.0) {
-		vec3 bd = normalize(bh_dir);
-		vec3 bu = normalize(cross(bd, vec3(0.0, 1.0, 0.0)));
-		vec3 bv = cross(bu, bd);
-		vec3 rel = d - bd * dot(d, bd);
-		bh_uv = vec2(dot(rel, bu), dot(rel, bv)) / bh_size;
-		bh_r = length(bh_uv);
-		// Gravitational lensing: bend the background away from the hole.
-		if (dot(d, bd) > 0.0) {
-			float bend = 1.0 / max(bh_r * bh_r, 0.6);
-			look = normalize(d + (bu * bh_uv.x + bv * bh_uv.y) / max(bh_r, 0.001) * bh_size * bend * 1.6);
-		}
-	}
-	col = space(look);
-	// Clouds on a flat layer above.
-	if (clouds > 0.0 && d.y > 0.0) {
-		vec2 uv = d.xz / (d.y + 0.12) * 0.55;
-		vec3 q = vec3(uv + vec2(TIME * 0.006, TIME * 0.002), 0.0);
-		float n = fbm(q * 2.2);
-		float cov = smoothstep(0.64 - clouds * 0.3, 0.74 - clouds * 0.26, n);
-		// Self-shadowing: sample a little "below" for darker cloud bellies.
-		float n2 = fbm(q * 2.2 + vec3(0.06, 0.04, 0.0));
-		float shade = clamp((n - n2) * 6.0 + 0.6, 0.0, 1.0);
-		vec3 cc = mix(cloud_shade, cloud_col, shade);
-		if (LIGHT0_ENABLED) {
-			float toward = max(dot(d, LIGHT0_DIRECTION), 0.0);
-			cc += LIGHT0_COLOR * pow(toward, 8.0) * 0.4;
-		}
-		float fade = smoothstep(0.0, 0.18, d.y);
-		col = mix(col, cc, cov * fade * 0.95);
-	}
-	// Sun / moon disc.
-	if (LIGHT0_ENABLED && sun_size > 0.0) {
-		float sd = dot(d, LIGHT0_DIRECTION);
-		float disc = smoothstep(cos(sun_size), cos(sun_size * 0.8), sd);
-		col += LIGHT0_COLOR * (disc * 3.0 + pow(max(sd, 0.0), 300.0) * 0.6);
-	}
-	// Ringed planet.
-	if (planet > 0.0) {
-		vec3 pd = normalize(pl_dir);
-		vec3 pu = normalize(cross(pd, vec3(0.0, 1.0, 0.0)));
-		vec3 pv = cross(pu, pd);
-		vec3 rel = d - pd * dot(d, pd);
-		vec2 p = vec2(dot(rel, pu), dot(rel, pv)) / pl_size;
-		float r = length(p);
-		if (dot(d, pd) > 0.0) {
-			// Tilted rings drawn behind, then the body, then rings in front.
-			vec2 rp = vec2(p.x * 0.95 + p.y * 0.3, (p.y - p.x * 0.3) * 3.6);
-			float rr = length(rp);
-			float ring = smoothstep(1.35, 1.4, rr) * smoothstep(2.3, 2.2, rr) * (0.55 + 0.45 * sin(rr * 40.0));
-			vec3 ring_col = mix(pl_col, vec3(0.95, 0.9, 0.8), 0.5) * ring;
-			if (rp.y > 0.0) col = mix(col, ring_col, ring * 0.85);
-			if (r < 1.0) {
-				float bands = sin(p.y * 14.0 + fbm(vec3(p * 3.0, 1.0)) * 4.0);
-				vec3 body = mix(pl_col, pl_col * 0.55 + vec3(0.1, 0.05, 0.1), 0.5 + 0.5 * bands);
-				float lit = clamp(dot(normalize(vec3(p, sqrt(max(1.0 - r * r, 0.0)))), normalize(vec3(-0.6, 0.4, 0.7))), 0.0, 1.0);
-				col = body * (0.12 + lit * 1.1);
+	if (AT_CUBEMAP_PASS) {
+		vec3 e = normalize(EYEDIR);
+		COLOR = e.y < 0.0 ? ground_col : mix(hor_col, top_col, sqrt(clamp(e.y, 0.0, 1.0)));
+	} else {
+		vec3 d = normalize(EYEDIR);
+		vec3 col;
+		vec3 look = d;
+		float bh_r = 99.0;
+		vec2 bh_uv = vec2(0.0);
+		if (blackhole > 0.0) {
+			vec3 bd = normalize(bh_dir);
+			vec3 bu = normalize(cross(bd, vec3(0.0, 1.0, 0.0)));
+			vec3 bv = cross(bu, bd);
+			vec3 rel = d - bd * dot(d, bd);
+			bh_uv = vec2(dot(rel, bu), dot(rel, bv)) / bh_size;
+			bh_r = length(bh_uv);
+			// Gravitational lensing: bend the background away from the hole.
+			if (dot(d, bd) > 0.0) {
+				float bend = 1.0 / max(bh_r * bh_r, 0.6);
+				look = normalize(d + (bu * bh_uv.x + bv * bh_uv.y) / max(bh_r, 0.001) * bh_size * bend * 1.6);
 			}
-			if (rp.y <= 0.0) col = mix(col, ring_col, ring * 0.85);
-			col += pl_col * 0.25 * smoothstep(1.25, 1.0, r) * step(1.0, r);
 		}
+		col = space(look);
+		// Clouds on a flat layer above.
+		if (clouds > 0.0 && d.y > 0.0) {
+			vec2 uv = d.xz / (d.y + 0.12) * 0.55;
+			vec3 q = vec3(uv + vec2(TIME * 0.006, TIME * 0.002), 0.0);
+			float n = fbm(q * 2.2);
+			float cov = smoothstep(0.64 - clouds * 0.3, 0.74 - clouds * 0.26, n);
+			// Self-shadowing: sample a little "below" for darker cloud bellies.
+			float n2 = fbm(q * 2.2 + vec3(0.06, 0.04, 0.0));
+			float shade = clamp((n - n2) * 6.0 + 0.6, 0.0, 1.0);
+			vec3 cc = mix(cloud_shade, cloud_col, shade);
+			if (LIGHT0_ENABLED) {
+				float toward = max(dot(d, LIGHT0_DIRECTION), 0.0);
+				cc += LIGHT0_COLOR * pow(toward, 8.0) * 0.4;
+			}
+			float fade = smoothstep(0.0, 0.18, d.y);
+			col = mix(col, cc, cov * fade * 0.95);
+		}
+		// Sun / moon disc.
+		if (LIGHT0_ENABLED && sun_size > 0.0) {
+			float sd = dot(d, LIGHT0_DIRECTION);
+			float disc = smoothstep(cos(sun_size), cos(sun_size * 0.8), sd);
+			col += LIGHT0_COLOR * (disc * 3.0 + pow(max(sd, 0.0), 300.0) * 0.6);
+		}
+		// Ringed planet.
+		if (planet > 0.0) {
+			vec3 pd = normalize(pl_dir);
+			vec3 pu = normalize(cross(pd, vec3(0.0, 1.0, 0.0)));
+			vec3 pv = cross(pu, pd);
+			vec3 rel = d - pd * dot(d, pd);
+			vec2 p = vec2(dot(rel, pu), dot(rel, pv)) / pl_size;
+			float r = length(p);
+			if (dot(d, pd) > 0.0) {
+				// Tilted rings drawn behind, then the body, then rings in front.
+				vec2 rp = vec2(p.x * 0.95 + p.y * 0.3, (p.y - p.x * 0.3) * 3.6);
+				float rr = length(rp);
+				float ring = smoothstep(1.35, 1.4, rr) * smoothstep(2.3, 2.2, rr) * (0.55 + 0.45 * sin(rr * 40.0));
+				vec3 ring_col = mix(pl_col, vec3(0.95, 0.9, 0.8), 0.5) * ring;
+				if (rp.y > 0.0) col = mix(col, ring_col, ring * 0.85);
+				if (r < 1.0) {
+					float bands = sin(p.y * 14.0 + fbm(vec3(p * 3.0, 1.0)) * 4.0);
+					vec3 body = mix(pl_col, pl_col * 0.55 + vec3(0.1, 0.05, 0.1), 0.5 + 0.5 * bands);
+					float lit = clamp(dot(normalize(vec3(p, sqrt(max(1.0 - r * r, 0.0)))), normalize(vec3(-0.6, 0.4, 0.7))), 0.0, 1.0);
+					col = body * (0.12 + lit * 1.1);
+				}
+				if (rp.y <= 0.0) col = mix(col, ring_col, ring * 0.85);
+				col += pl_col * 0.25 * smoothstep(1.25, 1.0, r) * step(1.0, r);
+			}
+		}
+		// Black hole (Interstellar-style): shadow, photon ring, edge-on disk in
+		// front, and the lensed far side of the disk wrapped over and under.
+		if (blackhole > 0.0 && dot(d, normalize(bh_dir)) > 0.0) {
+			vec2 u = bh_uv;
+			float r = bh_r;
+			float ang = atan(u.y, u.x);
+			// Far side of the disk, bent over the top (primary image) and a thin
+			// secondary image tucked under the shadow.
+			float upper = smoothstep(-0.25, 0.45, u.y / max(r, 0.001));
+			float rd_top = 1.38 + max(r - 1.06, 0.0) * 2.6;
+			float lensed = disk_emit(rd_top, ang, -u.x / max(r, 0.001)) * smoothstep(1.04, 1.12, r) * smoothstep(3.2, 1.9, r) * mix(0.2, 1.25, upper);
+			float under = disk_emit(1.6 + max(r - 1.1, 0.0) * 9.0, ang + 1.0, -u.x / max(r, 0.001)) * exp(-pow((r - 1.15) / 0.06, 2.0)) * (1.0 - upper) * 1.2;
+			// The disk itself, seen almost edge-on (inclination ~6 degrees).
+			float incl = 0.13;
+			float rd = sqrt(u.x * u.x + pow(u.y / incl, 2.0));
+			float face = disk_emit(rd, atan(u.y / incl, u.x), -u.x / max(rd, 0.001));
+			float split = smoothstep(-0.015, 0.015, u.y);
+			float back = face * split;
+			float front = face * (1.0 - split);
+			col = col * smoothstep(1.0, 2.0, r) + temp_col(lensed + under + back);
+			// Photon ring.
+			col += vec3(1.0, 0.93, 0.8) * exp(-pow((r - 1.035) / 0.03, 2.0)) * 2.8;
+			// Shadow.
+			col = mix(col, vec3(0.0), smoothstep(1.02, 0.98, r));
+			// Near half of the disk passes in front of the shadow.
+			col += temp_col(front);
+			// Soft glow haze around everything.
+			col += vec3(1.0, 0.5, 0.18) * exp(-max(r - 1.0, 0.0) * 1.1) * 0.12;
+		}
+		if (d.y < -0.02) {
+			col = mix(hor_col * 0.8, ground_col, smoothstep(-0.02, -0.3, d.y));
+		}
+		COLOR = col;
 	}
-	// Black hole (Interstellar-style): shadow, photon ring, edge-on disk in
-	// front, and the lensed far side of the disk wrapped over and under.
-	if (blackhole > 0.0 && dot(d, normalize(bh_dir)) > 0.0) {
-		vec2 u = bh_uv;
-		float r = bh_r;
-		float ang = atan(u.y, u.x);
-		// Far side of the disk, bent over the top (primary image) and a thin
-		// secondary image tucked under the shadow.
-		float upper = smoothstep(-0.25, 0.45, u.y / max(r, 0.001));
-		float rd_top = 1.38 + max(r - 1.06, 0.0) * 2.6;
-		float lensed = disk_emit(rd_top, ang, -u.x / max(r, 0.001)) * smoothstep(1.04, 1.12, r) * smoothstep(3.2, 1.9, r) * mix(0.2, 1.25, upper);
-		float under = disk_emit(1.6 + max(r - 1.1, 0.0) * 9.0, ang + 1.0, -u.x / max(r, 0.001)) * exp(-pow((r - 1.15) / 0.06, 2.0)) * (1.0 - upper) * 1.2;
-		// The disk itself, seen almost edge-on (inclination ~6 degrees).
-		float incl = 0.13;
-		float rd = sqrt(u.x * u.x + pow(u.y / incl, 2.0));
-		float face = disk_emit(rd, atan(u.y / incl, u.x), -u.x / max(rd, 0.001));
-		float split = smoothstep(-0.015, 0.015, u.y);
-		float back = face * split;
-		float front = face * (1.0 - split);
-		col = col * smoothstep(1.0, 2.0, r) + temp_col(lensed + under + back);
-		// Photon ring.
-		col += vec3(1.0, 0.93, 0.8) * exp(-pow((r - 1.035) / 0.03, 2.0)) * 2.8;
-		// Shadow.
-		col = mix(col, vec3(0.0), smoothstep(1.02, 0.98, r));
-		// Near half of the disk passes in front of the shadow.
-		col += temp_col(front);
-		// Soft glow haze around everything.
-		col += vec3(1.0, 0.5, 0.18) * exp(-max(r - 1.0, 0.0) * 1.1) * 0.12;
-	}
-	if (d.y < -0.02) {
-		col = mix(hor_col * 0.8, ground_col, smoothstep(-0.02, -0.3, d.y));
-	}
-	COLOR = col;
 }
 """
 
