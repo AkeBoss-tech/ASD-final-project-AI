@@ -1,65 +1,74 @@
-<h1 align="center">Kenny's Racing Game</h1>
-<p align="center"><a href="https://akeboss-tech.github.io/ASD-final-project/">online car game</a> for advanced software development final project made with godot</p>
-<p align="center">By: Akash Dubey, Bryan Ly, and Ani Tiwary</p>
+<h1 align="center">Kenny's Racing Game — AI Remaster</h1>
+<p align="center"><b><a href="https://akeboss-tech.github.io/ASD-final-project-AI/">▶ Play in your browser</a></b></p>
+<p align="center">A full remaster of <a href="https://github.com/AkeBoss-tech/ASD-final-project">Kenny's Racing Game</a> (by Akash Dubey, Bryan Ly & Ani Tiwary), rebuilt in Godot 4.7 for the web.</p>
 
+## What's in it
 
-![alt text](media/title.png)
-[Presentation](https://docs.google.com/presentation/d/1U9Ksf2WP5arYDL5eJhNH35Hg61g0uxxh1_g_wtGVEoU/edit?usp=sharing) - [Video Demo](https://www.youtube.com/watch?v=M-2rncM2iWg) - [Live Demo](https://akeboss-tech.github.io/ASD-final-project/)
+**17 tracks**: 8 themed circuits plus their reverse layouts, and the **OG Circuit** from the original game.
+- Kenny Raceway, Pine Valley, Harbor Nights, Sunset Canyon (river-canyon jump), Crossroads (figure-8 with a bridge), Glacier Pass, Volcano Ridge (lava-canyon jumps), Sky Highway.
+- The circuits sit in real terrain, with canyons under the jumps and pillars under the bridges.
 
-## Game Modes
-- Free Practice
-- vs Computer
-- Two Player
-- Grand Prix
+**Modes**
+- Grand Prix: 4 cups, with points and trophies.
+- Quick Race, Time Trial (with your best-lap ghost), Elimination, Checkpoint Rush, Free Practice.
+- **2-player split screen** in every one of those modes (toggle PLAYERS on the mode screen), plus a dedicated 2P Versus mode.
+- **Pass the Pad**: a 2–4 player party mode. Players take turns setting the fastest lap against the leader's ghost.
 
-![alt text](media/kenny.gif)
+**Race rules** (Rules screen, saved between sessions)
+- Handling: Arcade / Balanced / Sim.
+  - Sim gives real braking distances and tyres that slide at the limit, with no mini-turbos.
+- Slipstream: on / off.
+- Catch-up: off / AI only / everyone.
+- Nitro: on / off.
+- Drift turbo: on / off.
+- Car contact: on / ghost.
+- Presets: Arcade Party, Balanced, Pure Sim, Time Attack.
 
-## How it works
-Our game only has one track which we race many different kinds of cars on. The `player.gd` script is responsible for the player controls on any `VehicleBody3D` node it is attached to. There is a separate script attached to the track that keeps track of a list of cars on the track and their positions. 
+**16 cars in 4 classes (C/B/A/S)**
+- Each car has its own top speed, launch, power band (low-end torque vs. top-end), grip, braking and weight.
+- The showroom shows top speed, 0–100 km/h time and cornering G.
+- Earn credits by racing, then buy cars and upgrade the engine, turbo, tyres and nitro.
 
-### Cars (VehicleBody3D)
-The car mechanics in Kenny's Racing Game are powered by Godot's VehicleBody3D and VehicleWheel3D nodes. These nodes provide realistic physics and handling for the cars, ensuring an engaging and believable driving experience. Here’s how we configured and fine-tuned these components:
+**AI**
+- 16 named drivers with ratings and styles: aggressive, defender, consistent, drifter, nitro, rookie.
+- They plan corner speeds from each car's real limits, overtake, defend and drift.
 
-1. VehicleBody3D Physics:
-- Utilized VehicleBody3D for the car's main body, setting properties such as mass, friction, and suspension.
-- Added VehicleWheel3D nodes for each wheel, adjusting parameters to achieve a balance between stability and responsiveness.
-- Modified default values to minimize understeer and improve overall handling.
-2. Sound Integration:
-- Integrated sound effects that correspond to the car's acceleration and deceleration.
-- Used two looped audio tracks for acceleration and deceleration, dynamically adjusting volume and pitch based on the car’s speed.
-- Added background music to enhance the overall racing experience.
-3. Camera Adjustments:
-- Implemented a camera system that changes perspective based on the car's speed.
-- Configured front and back cameras to provide optimal views during gameplay.
+**Soundtrack**: every circuit has its own original piece, synthesised from code in `tools/music/`. The OG Circuit keeps the original song.
+- Kenny Raceway: chiptune.
+- Pine Valley: Celtic jig.
+- Harbor Nights: synthwave.
+- Sunset Canyon: spaghetti-western surf.
+- Crossroads: Eurobeat.
+- Glacier Pass: icy ambient.
+- Volcano Ridge: metal.
+- Sky Highway: liquid drum & bass.
+- Menu: lo-fi acid jazz.
 
-### Checkpoints
-Using a `Path3D` drawn along the track, checkpoints are generated at regular intervals along it. Using collision objects, we can detect when a car passes through a checkpoint. This is used to keep track of the order of cars on the track and to calculate lap times.
+## Controls
+| | Player 1 | Player 2 |
+|---|---|---|
+| Drive | WASD | Arrow keys |
+| Drift | Space | / |
+| Nitro | Shift | . |
+| Respawn | R | , |
+| Camera / look back | C / Q | M / N |
 
-### Computer Control
-The computer cars are controlled by a `ai_driver.gd` script that is attached to each car. They also take in a `Path3D` object as the racing line that they follow. The AI is very simple and just tries to follow the racing line as closely as possible. There is a small look-ahead distance that the car tries to accelerate and steer towards. This simple approach, although it ignores other drivers, is good enough for our needs. It can even preform way better than a human player.
+Gamepads are supported (RT throttle, LT brake, RB drift, LB nitro). Touch controls appear on phones.
 
-### HUD
-Similar to two player mode, the HUD is made of a top-down camera shown on the viewport.
+## Building
+- Open the project in Godot 4.7.2 and export the **Web** preset. It is single-threaded, so it needs no special server headers.
+- Every push to `main` is exported and deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
-### Video Loading Screen
-The video loading screen is a camera watching the computer go along the racing line from a top down view. This is shown behind the menu to give it a more dynamic feel.
+To run the automated playtest, where the AI drives your car and the game saves screenshots:
+```
+godot -- --autotest=volcano_ridge,shots,sim
+```
 
-## Two Player
-The two player mode is made with two different player modes stacked on top of each other.
+## Code map
+- `src/vehicle/`: the raycast-suspension car, the AI and player controllers, and skid marks.
+- `src/track/`: spline track data, the mesh/terrain/scenery builder and shaders.
+- `src/race/`: race director (modes, laps, rules, catch-up, slipstream), camera, HUD and minimap.
+- `src/ui/`: menus, showroom, rules and track select.
+- `src/data/`: cars, drivers and tracks.
 
-![alt text](media/two.png)
-
-## Grand Prix
-This mode includes a bunch of computer cars racing against each other and with the player.
-
-![alt text](media/grand.png)
-
-## Future Improvements
-To enhance the game further, we plan to implement the following features:
-
-- Local time-saving for lap records.
-- Online multiplayer capabilities.
-- Improved car models with better physics and dynamics.
-- A car selection feature allowing players to choose different vehicles.
-- A career mode with progression and achievements.
-- Additional content, including more cars, organized code, and new maps.
+Assets: Kenney Car Kit and Racing Kit (CC0), plus the original team's models and music.

@@ -4,24 +4,27 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dti2tqbyrpyko"
 path.s3tc="res://.godot/imported/CAR Model_Lamborginhi Aventador_diffuse.jpg-edd16e375dd2d83cf465fc9bd38bc236.s3tc.ctex"
+path.etc2="res://.godot/imported/CAR Model_Lamborginhi Aventador_diffuse.jpg-edd16e375dd2d83cf465fc9bd38bc236.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "8188d6fd95e303112874f677b2e9c98e"
+"md5": "e2cbf3fad2f7352b5f368b90627eb306"
 }
 
 [deps]
 
 source_file="res://assets/lambo/CAR Model_Lamborginhi Aventador_diffuse.jpg"
-dest_files=["res://.godot/imported/CAR Model_Lamborginhi Aventador_diffuse.jpg-edd16e375dd2d83cf465fc9bd38bc236.s3tc.ctex"]
+dest_files=["res://.godot/imported/CAR Model_Lamborginhi Aventador_diffuse.jpg-edd16e375dd2d83cf465fc9bd38bc236.s3tc.ctex", "res://.godot/imported/CAR Model_Lamborginhi Aventador_diffuse.jpg-edd16e375dd2d83cf465fc9bd38bc236.etc2.ctex"]
 
 [params]
 
 compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
@@ -29,6 +32,10 @@ mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
 process/fix_alpha_border=true
 process/premult_alpha=false
 process/normal_map_invert_y=false
