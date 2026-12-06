@@ -3,7 +3,7 @@ extends Camera3D
 ## Speed-reactive chase cam with drift swing, boost FOV kick, shake,
 ## look-back, and cinematic orbit/TV modes.
 
-enum View { CHASE, FAR, HOOD }
+enum View { CHASE, FAR, HOOD, TOP }
 enum Cine { NONE, ORBIT, TV }
 
 var target: Car
@@ -20,7 +20,7 @@ var track: TrackData
 var cars: Array = []   # other cars to fade out when they block the view
 
 func _ready() -> void:
-	near = 0.1
+	near = 0.2
 	far = 2500.0
 	fov = 72.0
 
@@ -52,7 +52,7 @@ func _desired() -> Vector3:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(prefix + "camera") and cine == Cine.NONE:
-		view = (view + 1) % 3
+		view = (view + 1) % 4
 
 func _physics_process(delta: float) -> void:
 	if target == null:
@@ -90,6 +90,19 @@ func _physics_process(delta: float) -> void:
 	if vel.length() > 6.0 and target.speed > 0.0:
 		want = fwd.lerp(vel.normalized(), 0.45 if target.drifting else 0.25).normalized()
 	_dir = _dir.slerp(want, clampf(5.0 * delta, 0, 1)).normalized()
+	if view == View.TOP:
+		# Top-down: high above the car, rotating with it, looking a bit ahead.
+		var spd := clampf(absf(target.speed) / 45.0, 0.0, 1.3)
+		var height := 26.0 + spd * 8.0
+		var ahead := _dir * (4.0 + spd * 6.0)
+		var p2 := target.global_position + ahead + Vector3.UP * height - _dir * 3.0
+		global_position = global_position.lerp(p2, clampf(10.0 * delta, 0, 1))
+		var lb2 := Input.is_action_pressed(prefix + "lookback")
+		look_at(target.global_position + ahead, -_dir if lb2 else _dir)
+		fov = lerpf(fov, 50.0, clampf(4.0 * delta, 0, 1))
+		_fov = fov
+		_hide_blockers()
+		return
 	if view == View.HOOD:
 		var xf := target.global_transform
 		global_position = xf * Vector3(0, 1.05, -0.4)
@@ -144,4 +157,8 @@ func _hide_blockers() -> void:
 			var off := p.distance_to(cp + seg * t)
 			if t < 0.75 and off < 1.1:
 				fade = 0.65
+		# A car right beside the lens goes see-through instead of filling the screen.
+		var dcam := p.distance_to(cp)
+		if dcam < 3.6:
+			fade = maxf(fade, lerpf(0.8, 0.0, clampf((dcam - 1.8) / 1.8, 0.0, 1.0)))
 		c.set_fade(fade)

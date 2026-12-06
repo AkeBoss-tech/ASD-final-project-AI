@@ -51,7 +51,7 @@ func _ready() -> void:
 	rng.randomize()
 	var def := TrackDefs.get_track(Game.track_id)
 	track = TrackData.new(def)
-	var env_sun := TrackBuilder.make_environment(track.theme, Game.quality)
+	var env_sun := TrackBuilder.make_environment(track.theme, Game.quality, track.def)
 	var we := WorldEnvironment.new()
 	we.environment = env_sun[0]
 	add_child(we)
@@ -1050,7 +1050,7 @@ func _toggle_pause() -> void:
 func _controls_text() -> String:
 	if Game.is_split():
 		return "P1: WASD  drift SPACE  nitro SHIFT  reset R\nP2: ARROWS  drift /  nitro .  reset ,\nGamepads: RT gas, LT brake, RB drift, LB nitro"
-	return "Drive: WASD / Arrows    Drift: SPACE (hold while turning)\nNitro: SHIFT    Respawn: R    Camera: C    Look back: Q\nGamepad: RT gas, LT brake, RB drift, LB nitro"
+	return "Drive: WASD / Arrows    Drift: SPACE (hold while turning)\nNitro: SHIFT    Respawn: R    Camera: C (chase, far, hood, top-down)    Look back: Q\nGamepad: RT gas, LT brake, RB drift, LB nitro"
 
 func _modal(title: String) -> Control:
 	var root := Control.new()

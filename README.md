@@ -1,5 +1,5 @@
 <h1 align="center">Kenny's Racing Game — AI Remaster</h1>
-<p align="center"><b><a href="https://akeboss-tech.github.io/ASD-final-project-AI/">▶ Play in your browser</a></b></p>
+<p align="center"><b><a href="http://akashdubey.me/ASD-final-project-AI/">▶ Play in your browser</a></b></p>
 <p align="center">A full remaster of <a href="https://github.com/AkeBoss-tech/ASD-final-project">Kenny's Racing Game</a> (by Akash Dubey, Bryan Ly & Ani Tiwary), rebuilt in Godot 4.7 for the web.</p>
 
 ## What's in it

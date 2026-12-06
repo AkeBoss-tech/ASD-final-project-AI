@@ -195,7 +195,8 @@ static func _mountain(theme: Dictionary) -> Mesh:
 	var m := TrackMaterials.flat(col)
 	var parts := [[_cone(1.0, 1.0, 6), Transform3D(Basis(), Vector3(0, 0.5, 0)), m]]
 	if snow_cap:
-		parts.append([_cone(0.32, 0.32, 6), Transform3D(Basis(), Vector3(0, 0.84, 0)), TrackMaterials.flat(Color(0.95, 0.96, 1.0))])
+		# Snow cap sits slightly proud of the rock so the surfaces never z-fight.
+		parts.append([_cone(0.36, 0.37, 6), Transform3D(Basis(), Vector3(0, 0.83, 0)), TrackMaterials.flat(Color(0.95, 0.96, 1.0))])
 	return _surf(parts)
 
 static func _cloud() -> Mesh:

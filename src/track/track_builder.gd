@@ -788,26 +788,54 @@ func _sky_pillars_and_clouds() -> void:
 
 # --- environment -------------------------------------------------------------------
 
-static func make_environment(theme: Dictionary, quality: int) -> Array:
+## Sky look per theme: clouds by day, deep space at night. The forward
+## Harbor Nights layout has a black hole; its reverse has a ringed giant.
+const SKY_FX := {
+	"meadow": {"clouds": 0.55},
+	"forest": {"clouds": 0.7, "cloud_shade": Color(0.62, 0.68, 0.72)},
+	"stadium": {"clouds": 0.45},
+	"desert": {"clouds": 0.18, "cloud_col": Color(1.0, 0.92, 0.82), "cloud_shade": Color(0.9, 0.7, 0.6)},
+	"snow": {"clouds": 0.8, "cloud_col": Color(0.95, 0.97, 1.0), "cloud_shade": Color(0.7, 0.75, 0.82)},
+	"volcano": {"clouds": 0.75, "cloud_col": Color(0.45, 0.2, 0.15), "cloud_shade": Color(0.18, 0.08, 0.07), "sun_size": 0.0},
+	"sky": {"clouds": 0.5},
+	"night": {"clouds": 0.0, "stars": 1.0, "nebula": 0.7, "sun_size": 0.0},
+}
+
+static func make_environment(theme: Dictionary, quality: int, track_def: Dictionary = {}) -> Array:
 	var env := Environment.new()
 	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = theme.sky_top
-	sm.sky_horizon_color = theme.sky_horizon
-	sm.ground_horizon_color = theme.sky_horizon
-	sm.ground_bottom_color = theme.sky_horizon.darkened(0.4)
-	sm.sun_angle_max = 30.0
+	var sm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = TrackMaterials.SKY
+	sm.shader = sh
+	sm.set_shader_parameter("top_col", theme.sky_top)
+	sm.set_shader_parameter("hor_col", theme.sky_horizon)
+	sm.set_shader_parameter("ground_col", theme.sky_horizon.darkened(0.4))
+	var fx: Dictionary = SKY_FX.get(String(track_def.get("theme", "")), {"clouds": 0.4}).duplicate()
+	var tid: String = track_def.get("id", "")
+	if tid == "harbor_nights":
+		fx["blackhole"] = 1.0
+		fx["bh_size"] = 0.12
+		fx["nebula"] = 0.45
+	elif tid == "harbor_nights_r":
+		fx["planet"] = 1.0
+	for k in fx:
+		sm.set_shader_parameter(k, fx[k])
 	sky.sky_material = sm
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	# Flat ambient so the animated sky never forces radiance re-bakes.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = theme.sky_horizon.lerp(theme.sky_top, 0.35).lerp(Color.WHITE, 0.25)
 	env.ambient_light_energy = theme.ambient
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 6.0
 	env.fog_enabled = true
 	env.fog_light_color = theme.fog
 	env.fog_density = theme.fog_density * 0.6
-	env.fog_sky_affect = 0.3
+	env.fog_sky_affect = 0.0 if theme.get("night", false) else 0.3
 	env.glow_enabled = quality > 0
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.05
