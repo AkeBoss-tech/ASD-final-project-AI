@@ -108,6 +108,9 @@ func _ready() -> void:
 			laps = 2
 			difficulty = 2
 			car_ids[0] = "sport"
+			for pt in parts:
+				if pt.begins_with("car="):
+					car_ids[0] = pt.substr(4)
 			if "sim" in parts:
 				rules["handling"] = 2
 			elif "arcade" in parts:

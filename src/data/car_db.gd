@@ -21,7 +21,7 @@ const CARS := [
 	{"id": "firetruck", "class": "B", "price": 2500, "name": "Blaze", "model": KIT + "firetruck.glb", "speed": 7, "accel": 4, "handling": 3, "drift": 5, "weight": 10, "color": Color(0.85, 0.1, 0.1), "blurb": "The heaviest bumper in town."},
 	{"id": "future", "class": "A", "price": 6000, "name": "Neo Racer", "model": KIT + "raceFuture.glb", "speed": 9, "accel": 8, "handling": 8, "drift": 8, "weight": 3, "color": Color(0.6, 0.2, 0.9), "blurb": "Prototype from the year 3000.", "unlock": "rookie"},
 	{"id": "toro", "class": "S", "price": 12000, "name": "Toro V12", "model": "res://assets/lambo/CAR Model.glb", "speed": 10, "accel": 8, "handling": 7, "drift": 7, "weight": 5, "color": Color(1, 0.55, 0.0), "blurb": "Raging bull. Scissor doors not included.", "unlock": "turbo", "yaw": 180.0, "length": 3.1, "paint_all": false},
-	{"id": "kaiju", "class": "S", "price": 12000, "name": "Kaiju GT", "model": "res://assets/NISSANGTRFIXED.glb", "speed": 9, "accel": 10, "handling": 8, "drift": 7, "weight": 6, "color": Color(0.75, 0.78, 0.82), "blurb": "Monster grip. Monster launch.", "unlock": "champion", "yaw": 0.0, "length": 3.0, "paint_all": false},
+	{"id": "kaiju", "class": "S", "price": 12000, "name": "Kaiju GT", "model": "res://assets/NISSANGTRFIXED.glb", "speed": 9, "accel": 10, "handling": 8, "drift": 7, "weight": 6, "color": Color(0.75, 0.78, 0.82), "blurb": "Monster grip. Monster launch.", "unlock": "champion", "yaw": 180.0, "length": 3.0, "paint_all": false},
 ]
 
 ## Colors the AI field is painted with, so the grid looks lively.
