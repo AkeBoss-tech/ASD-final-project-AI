@@ -357,6 +357,7 @@ func _model_aabb(meshes: Array[MeshInstance3D]) -> AABB:
 	return out
 
 static var _soft_tex: Texture2D
+const SMOKE_COL := Color(0.9, 0.9, 0.92, 0.26)
 
 static func soft_puff() -> Texture2D:
 	if _soft_tex == null:
@@ -397,9 +398,10 @@ func _build_effects() -> void:
 		p.scale_amount_min = 0.9
 		p.scale_amount_max = 1.5
 		var curve := Curve.new()
-		curve.add_point(Vector2(0, 0.35))
+		curve.add_point(Vector2(0, 0.2))
 		curve.add_point(Vector2(0.4, 1.6))
-		curve.add_point(Vector2(1, 3.2))
+		curve.add_point(Vector2(0.85, 2.8))
+		curve.add_point(Vector2(1, 1.6))
 		p.scale_amount_curve = curve
 		var qm := QuadMesh.new()
 		qm.size = Vector2(1.1, 1.1)
@@ -407,7 +409,9 @@ func _build_effects() -> void:
 		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		sm.vertex_color_use_as_albedo = true
+		# Particle vertex colours come through black on the Compatibility
+		# renderer (web), so colour lives on the material instead.
+		sm.albedo_color = SMOKE_COL
 		if smoke_tex:
 			sm.albedo_texture = smoke_tex
 		qm.material = sm
@@ -418,7 +422,7 @@ func _build_effects() -> void:
 		grad.add_point(0.5, Color(0.85, 0.85, 0.88, 0.28))
 		grad.set_color(grad.get_point_count() - 1, Color(0.8, 0.8, 0.85, 0.0))
 		p.color_ramp = grad
-		p.position = Vector3(w.top.x, 0.15, w.top.z + 0.2)
+		p.position = Vector3(w.top.x, 0.4, w.top.z + 0.2)
 		add_child(p)
 		smoke.append(p)
 		# Sparks for drift tiers
@@ -442,7 +446,7 @@ func _build_effects() -> void:
 		ssm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		ssm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		ssm.albedo_texture = soft_puff()
-		ssm.vertex_color_use_as_albedo = true
+		ssm.albedo_color = TIER_COLORS[1]
 		sq.material = ssm
 		s.mesh = sq
 		s.position = Vector3(w.top.x * 1.1, 0.1, w.top.z + 0.1)
@@ -466,7 +470,7 @@ func _build_effects() -> void:
 		var fm := StandardMaterial3D.new()
 		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		fm.vertex_color_use_as_albedo = true
+		fm.albedo_color = Color(1.0, 0.55, 0.15, 0.9)
 		fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		if smoke_tex:
@@ -804,10 +808,8 @@ func _process(delta: float) -> void:
 	if dust != _dusty:
 		_dusty = dust
 		for p in smoke:
-			var gr: Gradient = p.color_ramp
 			var c := Color(0.75, 0.62, 0.45) if offroad else (Color(0.95, 0.97, 1.0) if surface_grip < 0.9 else Color(0.9, 0.9, 0.92))
-			for k in gr.get_point_count():
-				gr.set_color(k, Color(c.r, c.g, c.b, gr.get_color(k).a))
+			((p.mesh as QuadMesh).material as StandardMaterial3D).albedo_color = Color(c, SMOKE_COL.a)
 	var spin := in_throttle > 0.5 and absf(speed) < 6.0 and controls_enabled and grounded > 0
 	for p in smoke:
 		p.emitting = (skid or spin or (offroad and absf(speed) > 8.0)) and grounded > 0
@@ -815,7 +817,7 @@ func _process(delta: float) -> void:
 	for s in sparks:
 		s.emitting = tier > 0 and grounded > 0
 		if tier > 0:
-			s.color = TIER_COLORS[tier]
+			((s.mesh as QuadMesh).material as StandardMaterial3D).albedo_color = TIER_COLORS[tier]
 	var boosting := is_boosting()
 	for f in flames:
 		f.emitting = boosting

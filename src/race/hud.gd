@@ -64,7 +64,13 @@ func setup(c: Car, r: Node, is_compact: bool) -> void:
 		add_child(board)
 	# Speed gauge (bottom-right)
 	gauge = Control.new()
-	_place(gauge, Vector2(1, 1), Vector2(-250 * s - 10, -160 * s - 6), Vector2(240, 150) * s)
+	var touch_ui := Game.show_touch and not compact
+	if touch_ui:
+		# Thumbs live in the bottom corners on phones: gauge goes bottom-centre.
+		s = 0.8
+		_place(gauge, Vector2(0.5, 1), Vector2(-120 * s, -150 * s - 4), Vector2(240, 150) * s)
+	else:
+		_place(gauge, Vector2(1, 1), Vector2(-250 * s - 10, -160 * s - 6), Vector2(240, 150) * s)
 	gauge.draw.connect(_draw_gauge)
 	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(gauge)
@@ -79,7 +85,12 @@ func setup(c: Car, r: Node, is_compact: bool) -> void:
 	# Minimap (bottom-left)
 	minimap = Minimap.new()
 	var ms := 210.0 * s
-	_place(minimap, Vector2(0, 1), Vector2(14, -ms - 14), Vector2(ms, ms))
+	if touch_ui:
+		ms = 170.0
+		_place(minimap, Vector2(1, 0), Vector2(-ms - 14, 130), Vector2(ms, ms))
+		s = 1.0
+	else:
+		_place(minimap, Vector2(0, 1), Vector2(14, -ms - 14), Vector2(ms, ms))
 	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(minimap)
 	# Centre messages

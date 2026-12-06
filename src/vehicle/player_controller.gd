@@ -24,6 +24,8 @@ func drive(car: Car, delta: float) -> void:
 		boost = boost or Game.touch_boost
 	# Keyboard steering is digital - ease it in so the car doesn't twitch.
 	var rate := 5.5 if absf(s) > absf(_steer) else 10.0
+	if touch and Game.touch_active and Game.touch_scheme != Game.TouchScheme.BUTTONS and absf(Game.touch_steer) > 0.0:
+		rate = 16.0 # analog stick / tilt: already smooth, keep it responsive
 	if signf(s) != signf(_steer) and s != 0.0:
 		rate = 14.0
 	_steer = move_toward(_steer, s, delta * rate)

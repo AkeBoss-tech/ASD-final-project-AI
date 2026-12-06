@@ -53,7 +53,14 @@
 | Respawn | R | , |
 | Camera / look back | C / Q | M / N |
 
-Gamepads are supported (RT throttle, LT brake, RB drift, LB nitro). Touch controls appear on phones.
+Gamepads are supported (RT throttle, LT brake, RB drift, LB nitro).
+
+**Phones and tablets** (Settings › Steering):
+- **Tilt**: turn the phone like a steering wheel. On iPhone, tap once when asked to allow motion access. Without a motion sensor it falls back to the joystick.
+- **Joystick**: a floating stick that appears wherever your left thumb lands.
+- **Buttons**: big ‹ › pads.
+
+Gas is automatic (hold BRAKE to slow down); switch Auto gas off for a GAS pedal. DRIFT, NITRO and BRAKE sit on the right. Pause, camera, look-back and respawn run along the top. Split-screen is hidden on phones; Pass the Pad still works. Play in landscape; Android goes full screen.
 
 ## Building
 - Open the project in Godot 4.7.2 and export the **Web** preset. It is single-threaded, so it needs no special server headers.

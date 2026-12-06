@@ -77,12 +77,31 @@ var touch_brake := 0.0
 var touch_drift := false
 var touch_boost := false
 
+# --- mobile -------------------------------------------------------------------
+enum TouchScheme { TILT, STICK, BUTTONS }
+const TOUCH_SCHEMES := ["Tilt", "Joystick", "Buttons"]
+var is_mobile := false
+var touch_scheme := TouchScheme.STICK
+var auto_gas := true
+var tilt_sens := 1.0
+var touch_pref := -1 # -1 auto (on for touch devices), 0 off, 1 on
+var _rotate_layer: CanvasLayer
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_audio_buses()
+	is_mobile = OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile")
+	if is_mobile:
+		quality = 0
 	load_save()
+	if is_mobile:
+		players = 1
 	configure_inputs(false)
-	show_touch = DisplayServer.is_touchscreen_available()
+	show_touch = DisplayServer.is_touchscreen_available() if touch_pref < 0 else touch_pref == 1
+	if OS.has_feature("web"):
+		_install_web_helpers()
+	if is_mobile:
+		_build_rotate_hint()
 	apply_settings()
 	var args := Array(OS.get_cmdline_user_args())
 	if OS.has_feature("web"):
@@ -96,6 +115,14 @@ func _ready() -> void:
 		if a.begins_with("--off="):
 			for k in a.substr(6).split(",", false):
 				dbg_off[k] = true
+		if a.begins_with("--touch="):
+			show_touch = true
+			touch_scheme = maxi(0, ["tilt", "stick", "buttons"].find(a.substr(8)))
+			# Let a mouse act as a finger so the controls can be tried on desktop.
+			Input.emulate_touch_from_mouse = true
+		if a == "--mobile":
+			is_mobile = true
+			players = 1
 		if a.begins_with("--q="):
 			quality = int(a.substr(4))
 			apply_settings()
@@ -120,6 +147,9 @@ func _ready() -> void:
 			call_deferred("start_race")
 
 func _process(delta: float) -> void:
+	if _rotate_layer:
+		var ws := DisplayServer.window_get_size()
+		_rotate_layer.visible = ws.y > ws.x
 	if not perf_log:
 		return
 	_perf_t += delta
@@ -137,6 +167,97 @@ func _process(delta: float) -> void:
 		_perf_t = 0.0
 		_perf_n = 0
 		_perf_worst = 0.0
+
+# --- mobile helpers ---------------------------------------------------------
+
+const WEB_HELPERS := '''
+(function(){
+  if (window.__kt) return;
+  var kt = window.__kt = {s:0, ok:false, asked:false, want:false, sens:1, t:0};
+  function angle(){
+    if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
+    return typeof window.orientation === 'number' ? window.orientation : 0;
+  }
+  function onOri(e){
+    if (e.beta === null || e.gamma === null) return;
+    var b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+    // Earth "up" in device coordinates; steering follows the long axis dipping.
+    var ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b);
+    var a = angle(), v;
+    if (a === 90) v = uy; else if (a === 270 || a === -90) v = -uy;
+    else if (a === 180) v = ux; else v = -ux;
+    var deg = Math.asin(Math.max(-1, Math.min(1, v))) * 180 / Math.PI;
+    var max = 26 / kt.sens, dz = 1.5;
+    var m = Math.max(0, Math.abs(deg) - dz) / (max - dz);
+    kt.s = Math.sign(deg) * Math.min(1, m);
+    kt.ok = true; kt.t = Date.now();
+  }
+  function listen(){ window.addEventListener('deviceorientation', onOri); }
+  kt.request = function(){
+    if (kt.asked) return; kt.asked = true;
+    var D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === 'function') {
+      D.requestPermission().then(function(r){ if (r === 'granted') listen(); }).catch(function(){ kt.asked = false; });
+    } else listen();
+  };
+  // iOS only grants motion access from inside a real touch handler.
+  document.addEventListener('touchend', function(){ if (kt.want && !kt.ok) kt.request(); }, {passive:true});
+  kt.fullscreen = function(){
+    var el = document.documentElement;
+    var rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!rq || document.fullscreenElement) return;
+    try {
+      var p = rq.call(el, {navigationUI: 'hide'});
+      if (p && p.then) p.then(function(){
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){});
+      }).catch(function(){});
+    } catch (e) {}
+  };
+  document.addEventListener('touchend', function(){ if (kt.wantFs) { kt.wantFs = false; kt.fullscreen(); } }, {passive:true});
+})();
+'''
+
+func _install_web_helpers() -> void:
+	JavaScriptBridge.eval(WEB_HELPERS, true)
+
+## Ask for motion-sensor access (on iOS the prompt appears on the next tap).
+func want_tilt() -> void:
+	if not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval("window.__kt.want=true; window.__kt.sens=%f; window.__kt.request();" % tilt_sens, true)
+
+## Current tilt steering in -1..1, or NAN when no sensor data has arrived.
+func tilt_steer() -> float:
+	if not OS.has_feature("web"):
+		return NAN
+	var v = JavaScriptBridge.eval("window.__kt.ok ? window.__kt.s : null", true)
+	if v == null:
+		return NAN
+	return float(v)
+
+## Go fullscreen and lock to landscape where the browser allows it (Android).
+func request_fullscreen() -> void:
+	if not (OS.has_feature("web") and is_mobile):
+		return
+	JavaScriptBridge.eval("window.__kt.wantFs=true; window.__kt.fullscreen();", true)
+
+func _build_rotate_hint() -> void:
+	_rotate_layer = CanvasLayer.new()
+	_rotate_layer.layer = 100
+	_rotate_layer.visible = false
+	add_child(_rotate_layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.03, 0.03, 0.07, 0.94)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_rotate_layer.add_child(bg)
+	var l := Label.new()
+	l.text = "Turn your phone sideways\nto race"
+	l.add_theme_font_size_override("font_size", 64)
+	l.add_theme_color_override("font_color", Color(1.0, 0.75, 0.15))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_rotate_layer.add_child(l)
 
 # --- inputs -------------------------------------------------------------------
 
@@ -279,6 +400,10 @@ func load_save() -> void:
 	sfx_volume = cf.get_value("settings", "sfx", sfx_volume)
 	quality = cf.get_value("settings", "quality", quality)
 	camera_shake = cf.get_value("settings", "shake", camera_shake)
+	touch_scheme = cf.get_value("settings", "touch_scheme", touch_scheme)
+	auto_gas = cf.get_value("settings", "auto_gas", auto_gas)
+	tilt_sens = cf.get_value("settings", "tilt_sens", tilt_sens)
+	touch_pref = cf.get_value("settings", "touch_pref", touch_pref)
 	difficulty = cf.get_value("settings", "difficulty", difficulty)
 	car_ids[0] = cf.get_value("settings", "car", car_ids[0])
 	paints[0] = cf.get_value("settings", "paint", paints[0])
@@ -297,6 +422,10 @@ func save() -> void:
 	cf.set_value("settings", "sfx", sfx_volume)
 	cf.set_value("settings", "quality", quality)
 	cf.set_value("settings", "shake", camera_shake)
+	cf.set_value("settings", "touch_scheme", touch_scheme)
+	cf.set_value("settings", "auto_gas", auto_gas)
+	cf.set_value("settings", "tilt_sens", tilt_sens)
+	cf.set_value("settings", "touch_pref", touch_pref)
 	cf.set_value("settings", "difficulty", difficulty)
 	cf.set_value("settings", "car", car_ids[0])
 	cf.set_value("settings", "paint", paints[0])

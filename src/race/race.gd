@@ -894,7 +894,9 @@ func _explode(at: Vector3) -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(1, 0.6, 0.15)
+	m.albedo_texture = Car.soft_puff()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	q.material = m
 	p.mesh = q
 	var g := Gradient.new()

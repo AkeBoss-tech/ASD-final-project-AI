@@ -8,6 +8,12 @@ var layer: CanvasLayer
 var root: Control
 var content: Control
 var scroller: ScrollContainer
+# Touch drag-to-scroll state.
+var _drag_idx := -1
+var _drag_y0 := 0.0
+var _drag_s0 := 0
+var _drag_target := 0.0
+var _dragging := false
 var title_box: Control
 var _back_cb: Callable
 var _pick_player := 0
@@ -62,6 +68,38 @@ func _spawn_background() -> void:
 	add_child(bg_race)
 	Game.mode = saved_mode
 	Game.track_id = saved_track
+
+## Phones: drag anywhere to scroll a page, without the drag also tapping the
+## button it started on.
+func _input(event: InputEvent) -> void:
+	_car_keys(event)
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.pressed and _drag_idx < 0:
+			_drag_idx = t.index
+			_drag_y0 = t.position.y
+			_drag_s0 = scroller.scroll_vertical
+			_dragging = false
+		elif not t.pressed and t.index == _drag_idx:
+			_drag_idx = -1
+			_dragging = false
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		if d.index != _drag_idx:
+			return
+		var dy := d.position.y - _drag_y0
+		if not _dragging and absf(dy) > 16.0 and scroller.get_v_scroll_bar().max_value > scroller.size.y + 1.0:
+			# Pull the pointer off whatever button the drag started on.
+			var away := InputEventMouseMotion.new()
+			away.position = Vector2(-9999, -9999)
+			away.global_position = away.position
+			away.button_mask = MOUSE_BUTTON_MASK_LEFT
+			get_viewport().push_input(away)
+			_dragging = true
+		if _dragging:
+			_drag_target = _drag_s0 - dy
+	elif event is InputEventMouseMotion and _dragging:
+		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _back_cb.is_valid():
@@ -130,7 +168,7 @@ func _show_title() -> void:
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 40)
 	center.add_child(spacer)
-	var press := UIStyle.button("  PRESS START  ", _show_main, 34)
+	var press := UIStyle.button("  PRESS START  ", func(): Game.request_fullscreen(); _show_main(), 34)
 	press.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	center.add_child(press)
 	var foot := UIStyle.label("Originally by Akash Dubey, Bryan Ly & Ani Tiwary  ·  AI remaster", 16, UIStyle.DIM, false, HORIZONTAL_ALIGNMENT_CENTER)
@@ -173,8 +211,13 @@ func _show_main() -> void:
 	dv.add_child(dt)
 	dv.add_child(dd)
 	var order := [Game.Mode.GRAND_PRIX, Game.Mode.QUICK_RACE, Game.Mode.TIME_TRIAL, Game.Mode.ELIMINATION, Game.Mode.ARCADE_RUSH, Game.Mode.PRACTICE, Game.Mode.SPLIT_SCREEN, Game.Mode.HOT_SEAT]
-	var pl := _option_row("PLAYERS", ["1P", "2P SPLIT"], Game.players - 1, func(i): Game.players = i + 1; Game.save())
-	col.add_child(pl)
+	if Game.is_mobile:
+		# One screen, one pair of thumbs: no split-screen on phones.
+		order.erase(Game.Mode.SPLIT_SCREEN)
+		Game.players = 1
+	else:
+		var pl := _option_row("PLAYERS", ["1P", "2P SPLIT"], Game.players - 1, func(i): Game.players = i + 1; Game.save())
+		col.add_child(pl)
 	var first: Button
 	for m in order:
 		var info: Dictionary = Game.MODE_INFO[m]
@@ -183,7 +226,7 @@ func _show_main() -> void:
 		b.focus_entered.connect(func():
 			dt.text = info.name
 			var extra := ""
-			if Game.supports_two_players(m):
+			if Game.supports_two_players(m) and not Game.is_mobile:
 				extra = "\n\nSupports 2-player split-screen (set PLAYERS above)."
 			dd.text = info.desc + extra)
 		col.add_child(b)
@@ -273,6 +316,8 @@ func _ensure_preview() -> SubViewportContainer:
 
 func _process(delta: float) -> void:
 	_fit_content()
+	if _dragging:
+		scroller.scroll_vertical = int(_drag_target)
 	if _preview_pivot and is_instance_valid(_preview_pivot):
 		_preview_pivot.rotation.y += delta * 0.6
 
@@ -358,7 +403,7 @@ func _show_cars() -> void:
 	go.grab_focus()
 	_anim_in(h)
 
-func _input(event: InputEvent) -> void:
+func _car_keys(event: InputEvent) -> void:
 	if not content.has_meta("car_ui") or not is_instance_valid(content.get_meta("car_ui").go):
 		return
 	if event.is_action_pressed("ui_left"):
@@ -773,7 +818,30 @@ func _show_settings() -> void:
 		v.add_child(row)
 	v.add_child(_option_row("GRAPHICS", ["Low", "Medium", "High"], Game.quality, func(i): Game.quality = i; Game.apply_settings()))
 	v.add_child(_option_row("SHAKE", ["Off", "On"], 1 if Game.camera_shake else 0, func(i): Game.camera_shake = i == 1))
-	v.add_child(_option_row("TOUCH", ["Off", "On"], 1 if Game.show_touch else 0, func(i): Game.show_touch = i == 1))
+	v.add_child(_option_row("TOUCH", ["Off", "On"], 1 if Game.show_touch else 0, func(i):
+		Game.show_touch = i == 1
+		Game.touch_pref = i
+		_show_settings()))
+	if Game.show_touch:
+		v.add_child(_option_row("STEERING", Game.TOUCH_SCHEMES, Game.touch_scheme, func(i):
+			Game.touch_scheme = i
+			if i == Game.TouchScheme.TILT:
+				Game.want_tilt()
+			Game.save()))
+		v.add_child(_option_row("AUTO GAS", ["Off", "On"], 1 if Game.auto_gas else 0, func(i): Game.auto_gas = i == 1; Game.save()))
+		var trow := HBoxContainer.new()
+		var tl := UIStyle.label("Tilt sensitivity", 22)
+		tl.custom_minimum_size = Vector2(220, 0)
+		trow.add_child(tl)
+		var ts := HSlider.new()
+		ts.min_value = 0.5
+		ts.max_value = 2.0
+		ts.step = 0.1
+		ts.value = Game.tilt_sens
+		ts.custom_minimum_size = Vector2(400, 30)
+		ts.value_changed.connect(func(val): Game.tilt_sens = val; Game.want_tilt())
+		trow.add_child(ts)
+		v.add_child(trow)
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 10)
 	var unlock := UIStyle.button("Unlock everything", func(): Game.unlocked_all = true; Game.credits += 50000; Game.save(); _show_settings(), 18)
@@ -850,6 +918,20 @@ func _show_help() -> void:
 	var p := UIStyle.panel()
 	p.position = Vector2(60, 150)
 	content.add_child(p)
+	if Game.show_touch:
+		p.add_child(UIStyle.label("""STEER         Settings › Steering: Tilt (turn the phone like a wheel),
+                  Joystick (touch anywhere bottom-left), or ‹ › Buttons.
+GAS            Automatic. Hold BRAKE to slow down (Auto gas Off adds a GAS pedal).
+DRIFT         Hold DRIFT while turning to charge sparks:
+                  blue › orange › purple. Let go for a turbo boost!
+NITRO         Hold NITRO. Earn it by drifting, catching air and slipstreaming.
+TOP BAR       II pause  ·  CAM camera  ·  BACK look back  ·  R respawn
+TIP             Turn your phone sideways. On Android the game goes full screen.""", 21))
+		var back_t := UIStyle.button("Back", _show_main)
+		back_t.position = Vector2(60, 560)
+		content.add_child(back_t)
+		back_t.grab_focus()
+		return
 	var l := UIStyle.label("""DRIVE        W A S D  or  Arrow keys  ·  Gamepad: RT / LT / Left stick
 DRIFT         Hold SPACE while turning. Keep holding to charge sparks:
                   blue › orange › purple. Let go for a turbo boost!
