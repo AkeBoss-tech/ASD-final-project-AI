@@ -237,15 +237,26 @@ func tilt_steer() -> float:
 		return NAN
 	return float(v)
 
-## Native builds: the engine reports gravity already rotated to the screen's
-## orientation, so steering is how far the screen's x axis dips (same curve as
-## the web helper above).
+## Native builds: the engine reports gravity in the device's portrait frame
+## (x to the right of a portrait screen, y to its top), even when the game is
+## landscape. The game is held sideways like a wheel, so steering is how far the
+## gravity vector has rotated, within the screen plane, away from the long axis.
+## The result doesn't change if every axis is negated, so either sign convention works.
+var _tilt_side := 0.0 # +1 / -1: which end of the long axis points down
+
 func _native_tilt() -> float:
 	var g := Input.get_gravity()
-	var n := g.length()
-	if n < 0.5:
+	var n := Vector2(g.x, g.y).length()
+	if n < 2.0:
+		# Phone lying flat: no usable wheel angle.
+		return NAN if _tilt_side == 0.0 else 0.0
+	# Lock which landscape the phone is in once it's clearly sideways; keep it
+	# while steering so a big turn never flips sides.
+	if absf(g.x) > 0.7 * n:
+		_tilt_side = signf(g.x)
+	if _tilt_side == 0.0:
 		return NAN
-	var deg := rad_to_deg(asin(clampf(g.x / n, -1.0, 1.0)))
+	var deg := rad_to_deg(atan2(_tilt_side * g.y, _tilt_side * g.x))
 	var mx := 26.0 / tilt_sens
 	var dz := 1.5
 	var m := maxf(0.0, absf(deg) - dz) / (mx - dz)

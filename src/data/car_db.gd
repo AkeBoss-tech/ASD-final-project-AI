@@ -20,8 +20,8 @@ const CARS := [
 	{"id": "ambulance", "class": "B", "price": 2500, "name": "Code Red", "model": KIT + "ambulance.glb", "speed": 8, "accel": 5, "handling": 3, "drift": 5, "weight": 8, "color": Color(0.95, 0.95, 0.95), "blurb": "Lights on. Everyone moves over."},
 	{"id": "firetruck", "class": "B", "price": 2500, "name": "Blaze", "model": KIT + "firetruck.glb", "speed": 7, "accel": 4, "handling": 3, "drift": 5, "weight": 10, "color": Color(0.85, 0.1, 0.1), "blurb": "The heaviest bumper in town."},
 	{"id": "future", "class": "A", "price": 6000, "name": "Neo Racer", "model": KIT + "raceFuture.glb", "speed": 9, "accel": 8, "handling": 8, "drift": 8, "weight": 3, "color": Color(0.6, 0.2, 0.9), "blurb": "Prototype from the year 3000.", "unlock": "rookie"},
-	{"id": "toro", "class": "S", "price": 12000, "name": "Toro V12", "model": "res://assets/lambo/CAR Model.glb", "speed": 10, "accel": 8, "handling": 7, "drift": 7, "weight": 5, "color": Color(1, 0.55, 0.0), "blurb": "Raging bull. Scissor doors not included.", "unlock": "turbo", "yaw": 180.0, "length": 3.1, "paint_all": false},
-	{"id": "kaiju", "class": "S", "price": 12000, "name": "Kaiju GT", "model": "res://assets/NISSANGTRFIXED.glb", "speed": 9, "accel": 10, "handling": 8, "drift": 7, "weight": 6, "color": Color(0.75, 0.78, 0.82), "blurb": "Monster grip. Monster launch.", "unlock": "champion", "yaw": 180.0, "length": 3.0, "paint_all": false},
+	{"id": "toro", "class": "S", "price": 12000, "name": "Toro V12", "model": "res://assets/kenney_racing_kit/raceCarOrange.glb", "speed": 10, "accel": 8, "handling": 7, "drift": 7, "weight": 5, "color": Color(1, 0.55, 0.0), "blurb": "Raging bull. Twelve cylinders of bad temper.", "unlock": "turbo", "yaw": 180.0, "length": 3.1, "paint_mat": "pylon"},
+	{"id": "kaiju", "class": "S", "price": 12000, "name": "Kaiju GT", "model": "res://assets/kenney_racing_kit/raceCarWhite.glb", "speed": 9, "accel": 10, "handling": 8, "drift": 7, "weight": 6, "color": Color(0.75, 0.78, 0.82), "blurb": "Monster grip. Monster launch.", "unlock": "champion", "yaw": 180.0, "length": 3.0, "paint_mat": "pylon"},
 ]
 
 ## Colors the AI field is painted with, so the grid looks lively.

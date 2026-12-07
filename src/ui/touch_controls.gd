@@ -98,21 +98,27 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var e := event as InputEventScreenTouch
 		if e.pressed:
-			_touch_down(e.index, e.position)
+			_touch_down(e.index, _local(e.position))
 		else:
 			_touch_up(e.index)
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
+		var dp := _local(d.position)
 		if _fingers.get(d.index, "") == "stick":
-			_move_stick(d.position)
+			_move_stick(dp)
 		elif _fingers.has(d.index):
 			# Slide between pads (e.g. thumb rolls from BRAKE onto DRIFT).
-			var hit := _hit(d.position)
+			var hit := _hit(dp)
 			var cur: String = _fingers[d.index]
 			if hit != "" and hit != cur and not _is_top(hit) and not _is_top(cur):
 				_set_pad(cur, false)
 				_fingers[d.index] = hit
 				_set_pad(hit, true)
+
+## Touch events arrive in viewport space; pads live in this control's space,
+## which is inset from the screen edges by the safe area.
+func _local(pos: Vector2) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * pos
 
 func _is_top(id: String) -> bool:
 	return id in ["pause", "camera", "look", "reset"]

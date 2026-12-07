@@ -1045,9 +1045,53 @@ func _toggle_pause() -> void:
 	var resume := UIStyle.button("Resume", _toggle_pause)
 	box.add_child(resume)
 	box.add_child(UIStyle.button("Restart", func(): Game.start_race()))
+	box.add_child(UIStyle.button("Settings", _show_pause_settings))
 	box.add_child(UIStyle.button("Quit to Menu", func(): Game.go_to_menu()))
-	box.add_child(UIStyle.label(_controls_text(), 16, UIStyle.DIM))
+	if not Game.show_touch:
+		box.add_child(UIStyle.label(_controls_text(), 16, UIStyle.DIM))
 	resume.grab_focus()
+
+## Settings inside the pause menu; Back returns to PAUSED.
+func _show_pause_settings() -> void:
+	if pause_panel:
+		pause_panel.queue_free()
+	pause_panel = _modal("SETTINGS")
+	var box: VBoxContainer = pause_panel.get_meta("box")
+	SettingsRows.add_all(box, _show_pause_settings, _refresh_touch)
+	var back := UIStyle.button("Back", func():
+		Game.save()
+		pause_panel.queue_free()
+		pause_panel = null
+		get_tree().paused = false
+		_toggle_pause())
+	box.add_child(back)
+	back.grab_focus()
+
+## Apply touch-control changes made from the pause menu to the running race.
+func _refresh_touch() -> void:
+	if Game.is_split() or huds.is_empty():
+		return
+	var existing: TouchControls = null
+	for c in overlay.get_children():
+		if c is TouchControls and not c.is_queued_for_deletion():
+			existing = c
+	if not Game.show_touch:
+		if existing:
+			existing.queue_free()
+		return
+	if existing == null:
+		existing = TouchControls.new()
+		overlay.add_child(existing)
+		# Keep the pause/settings modal above the pads.
+		if pause_panel:
+			overlay.move_child(pause_panel, -1)
+		return
+	existing.scheme = Game.touch_scheme
+	if existing.scheme == Game.TouchScheme.TILT:
+		Game.want_tilt()
+	existing._release_all()
+	existing._build()
+	existing.queue_redraw()
 
 func _controls_text() -> String:
 	if Game.is_split():

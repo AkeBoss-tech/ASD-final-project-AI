@@ -315,6 +315,9 @@ func _ensure_preview() -> SubViewportContainer:
 	return svc
 
 func _process(delta: float) -> void:
+	# Keep pages clear of the notch / Dynamic Island (it swaps sides when the phone flips).
+	if scroller:
+		Game.apply_safe_area(scroller)
 	_fit_content()
 	if _dragging:
 		scroller.scroll_vertical = int(_drag_target)
@@ -616,29 +619,7 @@ func _select_track(i: int, start_btn: Button) -> void:
 	start_btn.grab_focus()
 
 func _option_row(label_text: String, options: Array, current: int, cb: Callable) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var l := UIStyle.label(label_text, 18, UIStyle.DIM, true)
-	l.custom_minimum_size = Vector2(90, 0)
-	row.add_child(l)
-	var buttons: Array[Button] = []
-	for i in options.size():
-		var b := Button.new()
-		b.text = options[i]
-		b.toggle_mode = true
-		b.button_pressed = i == current
-		b.add_theme_font_size_override("font_size", 18)
-		b.custom_minimum_size = Vector2(70, 0)
-		buttons.append(b)
-		row.add_child(b)
-	for i in buttons.size():
-		buttons[i].pressed.connect(func():
-			for k in buttons.size():
-				buttons[k].button_pressed = k == i
-			Sfx.play("click", -8.0)
-			cb.call(i))
-		buttons[i].mouse_entered.connect(func(): buttons[i].grab_focus())
-	return row
+	return SettingsRows.option_row(label_text, options, current, cb)
 
 func _launch() -> void:
 	Game.track_id = _track_list[_track_index].id
@@ -802,46 +783,7 @@ func _show_settings() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	p.add_child(v)
-	for s in [["Master volume", "master_volume"], ["Music", "music_volume"], ["Sound effects", "sfx_volume"]]:
-		var row := HBoxContainer.new()
-		var l := UIStyle.label(s[0], 22)
-		l.custom_minimum_size = Vector2(220, 0)
-		row.add_child(l)
-		var sl := HSlider.new()
-		sl.min_value = 0
-		sl.max_value = 1
-		sl.step = 0.05
-		sl.value = Game.get(s[1])
-		sl.custom_minimum_size = Vector2(400, 30)
-		sl.value_changed.connect(func(val): Game.set(s[1], val); Game.apply_settings())
-		row.add_child(sl)
-		v.add_child(row)
-	v.add_child(_option_row("GRAPHICS", ["Low", "Medium", "High"], Game.quality, func(i): Game.quality = i; Game.apply_settings()))
-	v.add_child(_option_row("SHAKE", ["Off", "On"], 1 if Game.camera_shake else 0, func(i): Game.camera_shake = i == 1))
-	v.add_child(_option_row("TOUCH", ["Off", "On"], 1 if Game.show_touch else 0, func(i):
-		Game.show_touch = i == 1
-		Game.touch_pref = i
-		_show_settings()))
-	if Game.show_touch:
-		v.add_child(_option_row("STEERING", Game.TOUCH_SCHEMES, Game.touch_scheme, func(i):
-			Game.touch_scheme = i
-			if i == Game.TouchScheme.TILT:
-				Game.want_tilt()
-			Game.save()))
-		v.add_child(_option_row("AUTO GAS", ["Off", "On"], 1 if Game.auto_gas else 0, func(i): Game.auto_gas = i == 1; Game.save()))
-		var trow := HBoxContainer.new()
-		var tl := UIStyle.label("Tilt sensitivity", 22)
-		tl.custom_minimum_size = Vector2(220, 0)
-		trow.add_child(tl)
-		var ts := HSlider.new()
-		ts.min_value = 0.5
-		ts.max_value = 2.0
-		ts.step = 0.1
-		ts.value = Game.tilt_sens
-		ts.custom_minimum_size = Vector2(400, 30)
-		ts.value_changed.connect(func(val): Game.tilt_sens = val; Game.want_tilt())
-		trow.add_child(ts)
-		v.add_child(trow)
+	SettingsRows.add_all(v, _show_settings)
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 10)
 	var unlock := UIStyle.button("Unlock everything", func(): Game.unlocked_all = true; Game.credits += 50000; Game.save(); _show_settings(), 18)

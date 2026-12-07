@@ -255,7 +255,7 @@ func _build_model() -> void:
 		for s in mi.mesh.get_surface_count():
 			var mat := mi.mesh.surface_get_material(s)
 			var mname := mat.resource_name.to_lower() if mat else ""
-			if mname.begins_with("paint"):
+			if mname.begins_with("paint") or (def.has("paint_mat") and mname == def.paint_mat):
 				var pm := StandardMaterial3D.new()
 				pm.albedo_color = paint
 				pm.roughness = 0.35
