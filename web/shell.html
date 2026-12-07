@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+		<meta name="theme-color" content="#0f1220">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: #f7f7ff;
+	background-color: #0f1220;
+	overflow: hidden;
+	touch-action: none;
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#loader {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2.2vmin;
+	background:
+		radial-gradient(ellipse at 50% 120%, rgba(255, 191, 26, 0.16), transparent 60%),
+		repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 46px),
+		#0f1220;
+	transition: opacity 0.45s ease;
+}
+
+#loader.done {
+	opacity: 0;
+	pointer-events: none;
+}
+
+#logo {
+	width: min(30vmin, 220px);
+	height: min(30vmin, 220px);
+	border-radius: 50%;
+	background: #fff url('index.icon.png') center / 88% no-repeat;
+	box-shadow: 0 0 0 5px #ffbf1a, 0 10px 40px rgba(0, 0, 0, 0.5);
+	animation: bob 1.6s ease-in-out infinite;
+}
+
+@keyframes bob {
+	50% { transform: translateY(-6px) rotate(-2deg); }
+}
+
+#title {
+	margin: 0;
+	font-size: min(7vmin, 52px);
+	font-weight: 900;
+	font-style: italic;
+	letter-spacing: 0.02em;
+	text-align: center;
+	line-height: 1.05;
+	text-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+
+#title span {
+	display: block;
+	color: #ffbf1a;
+	font-size: 1.25em;
+	letter-spacing: 0.12em;
+}
+
+#bar {
+	width: min(70vw, 460px);
+	height: 16px;
+	transform: skewX(-18deg);
+	background: rgba(255, 255, 255, 0.08);
+	border: 2px solid rgba(255, 255, 255, 0.25);
+	overflow: hidden;
+}
+
+#fill {
+	height: 100%;
+	width: 0%;
+	background: repeating-linear-gradient(90deg, #ffbf1a 0 18px, #ffd35c 18px 36px);
+	background-size: 36px 100%;
+	animation: scroll 0.6s linear infinite;
+	transition: width 0.25s ease-out;
+}
+
+#fill.unknown {
+	width: 35%;
+	animation: scroll 0.6s linear infinite, sweep 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes scroll {
+	to { background-position: 36px 0; }
+}
+
+@keyframes sweep {
+	from { margin-left: 0; }
+	to { margin-left: 65%; }
+}
+
+#status {
+	min-height: 1.3em;
+	font-size: min(3.2vmin, 16px);
+	color: #a6b3cc;
+	font-variant-numeric: tabular-nums;
+}
+
+#tip {
+	position: absolute;
+	bottom: max(4vmin, env(safe-area-inset-bottom));
+	left: 0;
+	right: 0;
+	padding: 0 2rem;
+	text-align: center;
+	font-size: min(3vmin, 15px);
+	color: #7f8aa3;
+}
+
+#notice {
+	display: none;
+	max-width: 32rem;
+	margin: 0 2rem;
+	padding: 1rem;
+	border-radius: 0.5rem;
+	background: #5b3943;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	line-height: 1.3;
+	text-align: center;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="loader">
+			<div id="logo" role="img" aria-label="Kenny"></div>
+			<h1 id="title">KENNY'S RACING GAME<span>TURBO</span></h1>
+			<div id="bar"><div id="fill" class="unknown"></div></div>
+			<div id="status">Warming up the engine…</div>
+			<div id="notice"></div>
+			<div id="tip"></div>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const loader = document.getElementById('loader');
+	const fill = document.getElementById('fill');
+	const status = document.getElementById('status');
+	const notice = document.getElementById('notice');
+	const tip = document.getElementById('tip');
+
+	const TIPS = [
+		'Tip: hold drift through a corner, then let go for a mini-turbo.',
+		'Tip: tuck in behind a rival to catch their slipstream.',
+		'Tip: save nitro for the straights.',
+		'Tip: Time Trial races your best-lap ghost.',
+		'Tip: earn credits in Grand Prix to buy and upgrade cars.',
+		'Tip: Pass the Pad lets 2 to 4 friends share one device.',
+	];
+	let tipIndex = Math.floor(Math.random() * TIPS.length);
+	tip.textContent = TIPS[tipIndex];
+	const tipTimer = setInterval(() => {
+		tipIndex = (tipIndex + 1) % TIPS.length;
+		tip.textContent = TIPS[tipIndex];
+	}, 4000);
+
+	function mb(bytes) {
+		return (bytes / 1048576).toFixed(1);
+	}
+
+	function finish() {
+		clearInterval(tipTimer);
+		loader.classList.add('done');
+		setTimeout(() => loader.remove(), 500);
+	}
+
+	function fail(err) {
+		console.error(err);
+		let text = 'An unknown error occurred.';
+		if (err instanceof Error) {
+			text = err.message;
+		} else if (typeof err === 'string') {
+			text = err;
+		}
+		clearInterval(tipTimer);
+		document.getElementById('bar').style.display = 'none';
+		status.style.display = 'none';
+		tip.style.display = 'none';
+		notice.textContent = '';
+		text.split('\n').forEach((line) => {
+			notice.appendChild(document.createTextNode(line));
+			notice.appendChild(document.createElement('br'));
+		});
+		notice.style.display = 'block';
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let registration;
+			try {
+				registration = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				registration = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			Promise.race([
+				registration.then((r) => (r != null ? Promise.reject(new Error('Service worker already exists.')) : r))
+					.then(() => engine.installServiceWorker()),
+				new Promise((resolve) => setTimeout(resolve, 2000)),
+			]).then(() => window.location.reload()).catch((err) => console.error('Error while registering service worker:', err));
+		} else {
+			fail('Your browser is missing features this game needs:\n' + missing.join('\n'));
+		}
+		return;
+	}
+
+	engine.startGame({
+		'onProgress': function (current, total) {
+			if (current > 0 && total > 0) {
+				const pct = Math.min(100, Math.round((current / total) * 100));
+				fill.classList.remove('unknown');
+				fill.style.width = pct + '%';
+				status.textContent = pct >= 100
+					? 'Starting the race…'
+					: 'Loading ' + pct + '%  ·  ' + mb(current) + ' / ' + mb(total) + ' MB';
+			} else if (current > 0) {
+				status.textContent = 'Loading ' + mb(current) + ' MB…';
+			}
+		},
+	}).then(() => {
+		// Let the first frame draw before fading, so there's no black flash.
+		requestAnimationFrame(() => requestAnimationFrame(finish));
+	}, fail);
+}());
+		</script>
+	</body>
+</html>

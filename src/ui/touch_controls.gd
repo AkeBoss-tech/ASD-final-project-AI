@@ -24,15 +24,18 @@ var _hint := ""
 var _hint_t := 0.0
 var _font: Font
 
+var _safe_t := 0.0
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	Game.apply_safe_area(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = UIStyle.font()
 	scheme = Game.touch_scheme
 	Game.touch_active = true
 	if scheme == Game.TouchScheme.TILT:
 		Game.want_tilt()
-		_hint = "Tilt to steer · tap once to allow motion access if asked"
+		_hint = "Tilt to steer · tap once to allow motion access if asked" if OS.has_feature("web") else "Tilt to steer"
 		_hint_t = 4.0
 	_build()
 
@@ -209,6 +212,11 @@ func _release_all() -> void:
 # --- per frame -----------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	# The notch moves sides when the phone flips between the two landscapes.
+	_safe_t -= delta
+	if _safe_t <= 0.0:
+		_safe_t = 0.5
+		Game.apply_safe_area(self)
 	if _stick_finger < 0 and scheme == Game.TouchScheme.STICK:
 		var home := _stick_home()
 		if home != _stick_base:

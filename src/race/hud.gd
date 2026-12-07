@@ -30,6 +30,8 @@ func setup(c: Car, r: Node, is_compact: bool) -> void:
 	race = r
 	compact = is_compact
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not compact:
+		Game.apply_safe_area(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var s := 0.75 if compact else 1.0
 	# Position (top-left)
@@ -150,6 +152,8 @@ func sub(text: String, color := UIStyle.ACCENT2, dur := 1.2) -> void:
 func _process(delta: float) -> void:
 	if car == null:
 		return
+	if not compact and Game.is_mobile:
+		Game.apply_safe_area(self)
 	_big_t -= delta
 	_msg_t -= delta
 	_sub_t -= delta

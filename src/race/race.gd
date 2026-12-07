@@ -1267,7 +1267,10 @@ func _autotest_tick(delta: float) -> void:
 	if Game.autotest.shots and _at_shot <= 0.0 and state != "intro":
 		_at_shot = 6.0
 		var img := get_viewport().get_texture().get_image()
-		var path := "/private/tmp/claude-501/s/130889824270/scratchpad/shots/%s_%02d.png" % [track.def.id, _at_n]
+		var dir := OS.get_environment("SHOT_DIR")
+		if dir == "":
+			dir = OS.get_user_data_dir()
+		var path := dir.path_join("%s_%02d.png" % [track.def.id, _at_n])
 		img.save_png(path)
 		_at_n += 1
 	if state == "finished" or Game.autotest.time > 240.0:

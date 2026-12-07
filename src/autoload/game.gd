@@ -228,12 +228,53 @@ func want_tilt() -> void:
 
 ## Current tilt steering in -1..1, or NAN when no sensor data has arrived.
 func tilt_steer() -> float:
+	if OS.has_feature("ios") or OS.has_feature("android"):
+		return _native_tilt()
 	if not OS.has_feature("web"):
 		return NAN
 	var v = JavaScriptBridge.eval("window.__kt.ok ? window.__kt.s : null", true)
 	if v == null:
 		return NAN
 	return float(v)
+
+## Native builds: the engine reports gravity already rotated to the screen's
+## orientation, so steering is how far the screen's x axis dips (same curve as
+## the web helper above).
+func _native_tilt() -> float:
+	var g := Input.get_gravity()
+	var n := g.length()
+	if n < 0.5:
+		return NAN
+	var deg := rad_to_deg(asin(clampf(g.x / n, -1.0, 1.0)))
+	var mx := 26.0 / tilt_sens
+	var dz := 1.5
+	var m := maxf(0.0, absf(deg) - dz) / (mx - dz)
+	return signf(deg) * minf(1.0, m)
+
+## Margins (in canvas units) that keep UI clear of the notch / home indicator.
+func safe_margins() -> Rect2:
+	if not OS.has_feature("mobile"):
+		return Rect2()
+	var win := Vector2(DisplayServer.window_get_size())
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	var vp := get_viewport()
+	if win.x < 1.0 or win.y < 1.0 or safe.size.x < 1.0 or vp == null:
+		return Rect2()
+	var k := vp.get_visible_rect().size / win
+	var l := safe.position.x * k.x
+	var t := safe.position.y * k.y
+	var r := (win.x - safe.end.x) * k.x
+	var b := (win.y - safe.end.y) * k.y
+	# Rect2 used as (left, top, right, bottom).
+	return Rect2(l, t, r, b)
+
+## Inset a full-rect control by the safe-area margins.
+func apply_safe_area(c: Control) -> void:
+	var m := safe_margins()
+	c.offset_left = m.position.x
+	c.offset_top = m.position.y
+	c.offset_right = -m.size.x
+	c.offset_bottom = -m.size.y * 0.6
 
 ## Go fullscreen and lock to landscape where the browser allows it (Android).
 func request_fullscreen() -> void:
@@ -372,7 +413,8 @@ func _on_resized() -> void:
 ## let the UI stay sharp.
 func render_scale(px: Vector2) -> float:
 	var base := 1.0 if quality >= 1 else 0.75
-	if not OS.has_feature("web"):
+	# Web canvases and native phones both run at the full Retina pixel count.
+	if not (OS.has_feature("web") or OS.has_feature("mobile")):
 		return base
 	var budget: float = [0.75, 1.2, 2.0][clampi(quality, 0, 2)] * 1000000.0
 	var area := maxf(px.x * px.y, 1.0)
