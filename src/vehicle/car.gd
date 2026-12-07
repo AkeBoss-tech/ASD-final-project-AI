@@ -495,6 +495,9 @@ func _build_audio() -> void:
 	engine_player.volume_db = -6.0 if player_index >= 0 else -14.0
 	engine_player.max_distance = 90.0
 	engine_player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	# Web "sample" playback ignores loop points and pitch changes; mix these
+	# looping, pitch-bent sounds in Godot's own mixer instead.
+	engine_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(engine_player)
 	skid_player = AudioStreamPlayer3D.new()
 	skid_player.stream = Sfx.skid_stream()
@@ -502,6 +505,7 @@ func _build_audio() -> void:
 	skid_player.volume_db = -80.0
 	skid_player.unit_size = 5.0
 	skid_player.max_distance = 60.0
+	skid_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(skid_player)
 
 func add_headlight() -> void:

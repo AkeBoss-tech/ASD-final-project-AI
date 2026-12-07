@@ -19,6 +19,9 @@ func _ready() -> void:
 	music.bus = "Music"
 	music.volume_db = -8.0
 	add_child(music)
+	# The web build plays music as a one-shot sample (loop flags are ignored),
+	# so restart it whenever it ends.
+	music.finished.connect(func() -> void: music.play())
 
 var _music_key := ""
 
