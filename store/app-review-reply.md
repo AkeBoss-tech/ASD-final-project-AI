@@ -11,7 +11,7 @@ Hello, and thank you for reviewing Kenny's Racing Game: Turbo. A screen recordin
 Attached (also in the App Review Information attachment). The app has no accounts, no user-generated content and no paid content, so there are no login, deletion, reporting or purchase flows to show.
 
 2. Purpose and target audience
-An arcade racing game for all ages (rated 4+). Players drift, boost and jump around 17 tracks against AI drivers, chase their own best-lap ghost in Time Trial, or pass one phone between 2 to 4 friends in Pass the Pad. It is a short-session, offline game for casual players who want quick, fun races without ads or accounts.
+An arcade racing game for all ages (rated 4+). Players drift, boost and jump around 25 layouts against AI drivers, chase their own best-lap ghost in Time Trial, or pass one phone between 2 to 4 friends in Pass the Pad. It is a short-session, offline game for casual players who want quick, fun races without ads or accounts.
 
 3. How to access the main features
 No login, setup or sample files are needed.
@@ -19,7 +19,7 @@ No login, setup or sample files are needed.
 - Choose Quick Race, pick a car, pick a track, and the race starts.
 - Controls: gas is automatic. Drag the joystick at bottom left to steer. BRAKE, DRIFT and NITRO are at bottom right. Pause, camera, look-back and respawn are along the top.
 - Pause > Settings changes the steering style (Tilt, Joystick or Buttons), auto gas, tilt sensitivity, volume and graphics.
-- Other modes on the mode screen: Grand Prix (4 cups), Time Trial, Elimination, Checkpoint Rush, Free Practice and Pass the Pad. Credits earned by racing buy and upgrade cars in the showroom.
+- Other modes on the mode screen: Grand Prix (5 cups), Time Trial, Elimination, Checkpoint Rush, Free Practice and Pass the Pad. Credits earned by racing buy and upgrade cars in the showroom.
 
 4. External services
 None. The game runs entirely on the device and makes no network connections. There is no login, analytics, advertising, payment or AI service. It is built with the Godot Engine (open source, MIT license).

@@ -10,6 +10,7 @@ extends Control
 ## right; pause, camera, look-back and respawn along the top.
 
 const STICK_R := 105.0
+const DRIFT_RADIUS := 104.0
 const DEAD := 0.08
 
 var scheme: int = Game.TouchScheme.STICK
@@ -54,14 +55,12 @@ func _build() -> void:
 	# Right cluster (bottom-right anchor).
 	var br := Vector2(1, 1)
 	if auto:
-		_pad("brake", "BRAKE", br, Vector2(-140, -140), 88, "")
-		_pad("drift", "DRIFT", br, Vector2(-325, -100), 70, "")
-		_pad("nitro", "NITRO", br, Vector2(-150, -320), 62, "")
+		_pad("drift", "DRIFT", br, Vector2(-140, -140), DRIFT_RADIUS, "")
 	else:
-		_pad("gas", "GAS", br, Vector2(-140, -140), 88, "")
-		_pad("brake", "BRAKE", br, Vector2(-325, -100), 70, "")
-		_pad("drift", "DRIFT", br, Vector2(-305, -275), 60, "")
-		_pad("nitro", "NITRO", br, Vector2(-135, -320), 58, "")
+		_pad("gas", "GAS", br, Vector2(-140, -140), 80, "")
+		_pad("drift", "DRIFT", br, Vector2(-335, -290), DRIFT_RADIUS, "")
+	_pad("brake", "BRAKE", br, Vector2(-335, -100), 68, "")
+	_pad("nitro", "NITRO", br, Vector2(-140, -330), 62, "")
 	# Left side.
 	var bl := Vector2(0, 1)
 	match scheme:
@@ -70,7 +69,7 @@ func _build() -> void:
 			_pad("right", "›", bl, Vector2(315, -135), 88, "")
 		Game.TouchScheme.TILT:
 			# Both thumbs are free: mirror drift on the left.
-			_pad("drift_l", "DRIFT", bl, Vector2(140, -140), 80, "")
+			_pad("drift_l", "DRIFT", bl, Vector2(140, -140), DRIFT_RADIUS, "")
 	# Top strip (top-centre anchor).
 	var tc := Vector2(0.5, 0)
 	_pad("pause", "II", tc, Vector2(-165, 52), 36, "pause")
@@ -124,11 +123,15 @@ func _is_top(id: String) -> bool:
 	return id in ["pause", "camera", "look", "reset"]
 
 func _hit(pos: Vector2) -> String:
+	# Where thumb padding overlaps, prioritize the visible button.
+	var best := 1.25
+	var hit := ""
 	for p in pads:
-		# Generous hit radius: thumbs are imprecise.
-		if pos.distance_to(_pad_pos(p)) <= p.r * 1.25:
-			return p.id
-	return ""
+		var distance := pos.distance_to(_pad_pos(p)) / float(p.r)
+		if distance <= best:
+			best = distance
+			hit = p.id
+	return hit
 
 func _touch_down(idx: int, pos: Vector2) -> void:
 	var hit := _hit(pos)
@@ -257,8 +260,14 @@ func _draw() -> void:
 			fill = Color(0.2, 0.75, 1.0, 0.55 if on else 0.25)
 		elif p.id == "brake" and on:
 			fill = Color(1.0, 0.3, 0.25, 0.5)
+		var edge := Color.WHITE
+		match p.id:
+			"brake": edge = UIStyle.HOT
+			"drift", "drift_l": edge = UIStyle.ACCENT
+			"nitro", "gas": edge = UIStyle.ACCENT2
+		draw_circle(c, r, Color("06122670"))
 		draw_circle(c, r, fill)
-		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.75 if on else 0.45), 3.0, true)
+		draw_arc(c, r, 0, TAU, 48, Color(edge, 1.0 if on else 0.78), 6.0 if on else 3.5, true)
 		var fs := int(clampf(r * 0.36, 16, 40))
 		if p.label in ["‹", "›"]:
 			fs = int(r * 0.9)

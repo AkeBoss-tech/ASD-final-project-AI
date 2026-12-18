@@ -21,7 +21,7 @@ Copy these into App Store Connect.
 
 ## Promotional text (170 chars max)
 
-17 tracks, 16 cars, split-second drifts and mini-turbos. Race the AI, chase your own ghost, or pass the phone around for a party.
+25 layouts, 22 cars, split-second drifts and mini-turbos. Race the AI, chase your own ghost, or pass the phone around for a party.
 
 ## Description
 
@@ -30,14 +30,14 @@ Kenny's Racing Game: Turbo is an arcade racer built for quick, loud, sideways fu
 DRIFT, BOOST, JUMP
 Hold a drift through the corner and let go for a mini-turbo. Tuck into a rival's slipstream, hit nitro on the straight, and launch across canyon jumps.
 
-17 TRACKS
-Eight themed circuits, each with a reverse layout, plus the OG Circuit from the original game: Kenny Raceway, Pine Valley, Harbor Nights, Sunset Canyon, Crossroads, Glacier Pass, Volcano Ridge and Sky Highway. Every circuit has its own original soundtrack.
+25 LAYOUTS
+Race twelve circuits in both directions and revisit the original OG Circuit. The new Horizon Cup takes you from Palm Bay to Petal Pass, Golden Fields and Ion Loop. Preview each circuit’s music when choosing a track.
 
-16 CARS, 4 CLASSES
-From the friendly Rookie to S-class supercars. Every car has its own top speed, launch, grip and weight. Earn credits, buy new cars, and upgrade the engine, turbo, tyres and nitro.
+22 CARS, 4 CLASSES
+From the friendly Rookie to S-class supercars. Every car has its own top speed, launch, grip and weight. Earn credits, buy new cars, and upgrade the engine, turbo, tyres, nitro, brakes and drift charge.
 
 MODES
-• Grand Prix: 4 cups with points and trophies
+• Grand Prix: 5 cups with points and trophies
 • Quick Race, Time Trial with your best-lap ghost, Elimination, Checkpoint Rush and Free Practice
 • Pass the Pad: 2 to 4 players take turns on one device to beat the leader's ghost
 

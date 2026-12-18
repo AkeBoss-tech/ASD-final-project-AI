@@ -4,7 +4,7 @@ extends Camera3D
 ## look-back, and cinematic orbit/TV modes.
 
 enum View { CHASE, FAR, HOOD, TOP }
-enum Cine { NONE, ORBIT, TV }
+enum Cine { NONE, ORBIT, TV, GRID }
 
 var target: Car
 var view: int = View.CHASE
@@ -30,6 +30,7 @@ func snap() -> void:
 	_dir = -target.global_transform.basis.z
 	_dir.y = 0
 	_dir = _dir.normalized()
+	fov = _fov
 	global_position = _desired()
 	look_at(target.global_position + _dir * 5.0 + Vector3.UP, Vector3.UP)
 
@@ -58,6 +59,16 @@ func _physics_process(delta: float) -> void:
 	if target == null:
 		return
 	match cine:
+		Cine.GRID:
+			# Stay inside the lane boundaries, clear of stands and roadside props.
+			_orbit = minf(1.0, _orbit + delta / 2.6)
+			var t := smoothstep(0.0, 1.0, _orbit)
+			var grid := target.global_transform
+			var offset := Vector3(lerpf(3.0, 1.0, t), lerpf(4.0, 2.1, t), lerpf(8.0, 5.5, t))
+			global_position = grid * offset
+			look_at(grid * Vector3(0, 0.55, -1), Vector3.UP)
+			fov = 51.0
+			return
 		Cine.ORBIT:
 			_orbit += delta * 0.45
 			var c := target.global_position

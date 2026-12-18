@@ -185,6 +185,7 @@ func _apply_stats() -> void:
 		2:
 			accel *= 0.85
 			turn_rate *= 1.05
+	brake_decel *= 1.0 + 0.06 * upg.get("brakes", 0)
 	if not nitro_on:
 		nitro = 0.0
 	_k = mass * GRAVITY / (4.0 * REST_COMP)
@@ -233,8 +234,11 @@ func _build_body() -> void:
 func _build_model() -> void:
 	body_pivot = Node3D.new()
 	add_child(body_pivot)
-	var ps: PackedScene = load(def.model)
-	model = ps.instantiate()
+	if def.has("body"):
+		model = preload("res://src/vehicle/special_models.gd").make(def.body == "prototype")
+	else:
+		var ps: PackedScene = load(def.model)
+		model = ps.instantiate()
 	body_pivot.add_child(model)
 	var yaw: float = def.get("yaw", 0.0)
 	model.rotation_degrees.y = yaw
@@ -281,6 +285,10 @@ func _build_model() -> void:
 	var found := []
 	for mi in meshes:
 		var nm := String(mi.name).to_lower()
+		# The Kenney SUV's wheel_back is a tailgate spare. Leave it attached
+		# to the body and out of both the spin pivots and axle averages.
+		if nm == "wheel_back":
+			continue
 		if nm.contains("wheel") or nm.begins_with("circle"):
 			found.append(mi)
 	var wheel_pos := []
@@ -357,7 +365,7 @@ func _model_aabb(meshes: Array[MeshInstance3D]) -> AABB:
 	return out
 
 static var _soft_tex: Texture2D
-const SMOKE_COL := Color(0.9, 0.9, 0.92, 0.26)
+const SMOKE_COL := Color(0.9, 0.9, 0.92, 0.16)
 
 static func soft_puff() -> Texture2D:
 	if _soft_tex == null:
@@ -381,8 +389,8 @@ func _build_effects() -> void:
 		var w: Dictionary = wheels[2 + k]
 		var p := CPUParticles3D.new()
 		p.emitting = false
-		p.amount = 40
-		p.lifetime = 1.4
+		p.amount = 30
+		p.lifetime = 1.05
 		p.local_coords = false
 		p.direction = Vector3(0, 0.6, 1.0)
 		p.spread = 35.0
@@ -399,9 +407,9 @@ func _build_effects() -> void:
 		p.scale_amount_max = 1.5
 		var curve := Curve.new()
 		curve.add_point(Vector2(0, 0.2))
-		curve.add_point(Vector2(0.4, 1.6))
-		curve.add_point(Vector2(0.85, 2.8))
-		curve.add_point(Vector2(1, 1.6))
+		curve.add_point(Vector2(0.4, 1.15))
+		curve.add_point(Vector2(0.8, 1.9))
+		curve.add_point(Vector2(1, 0.2))
 		p.scale_amount_curve = curve
 		var qm := QuadMesh.new()
 		qm.size = Vector2(1.1, 1.1)
@@ -675,7 +683,7 @@ func _update_drift(delta: float, vf: float) -> void:
 				_hop = 0.5
 	else:
 		var into := maxf(0.0, in_steer * drift_dir)
-		drift_charge += delta * (0.75 + 0.6 * into) * (0.85 + drift_skill * 0.3)
+		drift_charge += delta * (0.75 + 0.6 * into) * (0.85 + drift_skill * 0.3) * (1.0 + 0.08 * upg.get("drift", 0))
 		if not drift_boost_on:
 			drift_charge = 0.0
 		if nitro_on:

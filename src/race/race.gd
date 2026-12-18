@@ -71,6 +71,7 @@ func _ready() -> void:
 	overlay.theme = UIStyle.theme()
 	ui.add_child(overlay)
 	_spawn_cars()
+	_update_places()
 	_setup_views()
 	_setup_mode()
 	if mode == Game.Mode.ATTRACT:
@@ -83,7 +84,9 @@ func _ready() -> void:
 		state = "intro"
 		state_t = 2.6
 		for cam in cams:
-			cam.cine = ChaseCamera.Cine.TV
+			cam.cine = ChaseCamera.Cine.GRID
+		for hud in huds:
+			hud.hide()
 		_banner()
 		Sfx.play_music(Game.track_id)
 		Sfx.set_music_duck(0.0)
@@ -332,18 +335,22 @@ func _make_ghost(car_id: String) -> void:
 
 func _banner() -> void:
 	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	box.position = Vector2(-450, -230)
-	box.size = Vector2(900, 160)
+	var card := UIStyle.panel()
+	card.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	card.offset_left = -365
+	card.offset_right = 365
+	card.offset_top = -195
+	card.offset_bottom = -28
+	overlay.add_child(card)
+	card.add_child(box)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	overlay.add_child(box)
-	var t := UIStyle.label(track.def.name.to_upper(), 64, UIStyle.ACCENT, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var t := UIStyle.label(track.def.name.to_upper(), 39, UIStyle.ACCENT, true, HORIZONTAL_ALIGNMENT_CENTER)
 	box.add_child(t)
 	var sub := "%s  ·  %s" % [Game.MODE_INFO[mode].name, ("%d LAPS" % total_laps) if total_laps < 99 else "OPEN TRACK"]
 	if mode == Game.Mode.GRAND_PRIX:
 		var cup := _cup()
 		sub = "%s  ·  RACE %d / 4  ·  %d LAPS" % [cup.name, Game.cup_race + 1, total_laps]
-	box.add_child(UIStyle.label(sub, 26, UIStyle.TEXT, true, HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(UIStyle.label(sub, 21, UIStyle.TEXT, true, HORIZONTAL_ALIGNMENT_CENTER))
 	var rivals := []
 	for c in cars:
 		if c.profile.has("rating"):
@@ -356,13 +363,13 @@ func _banner() -> void:
 		for r in rivals.slice(0, 2):
 			parts.append("%s (%s)" % [r.driver_name, String(r.profile.style).capitalize()])
 		rt += ", ".join(parts)
-	box.add_child(UIStyle.label(rt, 20, UIStyle.DIM, true, HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(UIStyle.label(rt, 16, UIStyle.DIM, true, HORIZONTAL_ALIGNMENT_CENTER))
 	var tw := create_tween()
-	box.modulate.a = 0.0
-	tw.tween_property(box, "modulate:a", 1.0, 0.4)
+	card.modulate.a = 0.0
+	tw.tween_property(card, "modulate:a", 1.0, 0.4)
 	tw.tween_interval(1.8)
-	tw.tween_property(box, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(box.queue_free)
+	tw.tween_property(card, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(card.queue_free)
 
 func _cup() -> Dictionary:
 	for c in TrackDefs.CUPS:
@@ -388,6 +395,8 @@ func _process(delta: float) -> void:
 					cam.snap()
 				for c in cars:
 					c.start_engine()
+				for hud in huds:
+					hud.show()
 				_count_tick(3)
 		"countdown":
 			var before := ceili(state_t)

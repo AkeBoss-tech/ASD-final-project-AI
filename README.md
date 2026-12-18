@@ -4,12 +4,13 @@
 
 ## What's in it
 
-**17 tracks**: 8 themed circuits plus their reverse layouts, and the **OG Circuit** from the original game.
+**25 layouts**: 12 themed circuits plus their reverse layouts, and the **OG Circuit** from the original game.
 - Kenny Raceway, Pine Valley, Harbor Nights, Sunset Canyon (river-canyon jump), Crossroads (figure-8 with a bridge), Glacier Pass, Volcano Ridge (lava-canyon jumps), Sky Highway.
+- Horizon Cup is available from the start. Win gold to unlock Crop Cop. Try the free Comet RS or save up for the Aero 01 prototype.
 - The circuits sit in real terrain, with canyons under the jumps and pillars under the bridges.
 
 **Modes**
-- Grand Prix: 4 cups, with points and trophies.
+- Grand Prix: 5 cups, with points and trophies.
 - Quick Race, Time Trial (with your best-lap ghost), Elimination, Checkpoint Rush, Free Practice.
 - **2-player split screen** in every one of those modes (toggle PLAYERS on the mode screen), plus a dedicated 2P Versus mode.
 - **Pass the Pad**: a 2–4 player party mode. Players take turns setting the fastest lap against the leader's ghost.
@@ -24,10 +25,10 @@
 - Car contact: on / ghost.
 - Presets: Arcade Party, Balanced, Pure Sim, Time Attack.
 
-**16 cars in 4 classes (C/B/A/S)**
+**22 cars in 4 classes (C/B/A/S)**
 - Each car has its own top speed, launch, power band (low-end torque vs. top-end), grip, braking and weight.
 - The showroom shows top speed, 0–100 km/h time and cornering G.
-- Earn credits by racing, then buy cars and upgrade the engine, turbo, tyres and nitro.
+- Earn credits by racing, then buy cars and upgrade the engine, turbo, tyres, nitro, brakes and drift charge.
 
 **AI**
 - 16 named drivers with ratings and styles: aggressive, defender, consistent, drifter, nitro, rookie.
@@ -43,6 +44,15 @@
 - Volcano Ridge: metal.
 - Sky Highway: liquid drum & bass.
 - Menu: lo-fi acid jazz.
+
+Use **Preview music** on the track screen to audition the soundtrack. Reverse layouts share the forward music. Run `python3 tools/music/horizon.py` with NumPy and FFmpeg installed to regenerate the Horizon Cup loops.
+
+| Circuit | Landmarks | Music |
+| --- | --- | --- |
+| Palm Bay | Palms, lighthouses and tidal flats | Salt Spray · calypso |
+| Petal Pass | Cherry trees and pagodas | Silk Road · lo-fi beats |
+| Golden Fields | Hot air balloons at sunset | Updraft · disco funk |
+| Ion Loop | Neon skyline and a ringed planet | Overvolt · trance |
 
 ## Controls
 | | Player 1 | Player 2 |

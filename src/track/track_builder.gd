@@ -345,6 +345,15 @@ func _ground() -> void:
 	if has_ground:
 		_terrain(b)
 		_bridges()
+		if theme.hazard == "sea":
+			var ocean := MeshInstance3D.new()
+			var plane := PlaneMesh.new()
+			plane.size = b.size
+			ocean.mesh = plane
+			ocean.position = Vector3(center.x, -1.8, center.y)
+			ocean.material_override = TrackMaterials.shader_mat(TrackMaterials.WATER, {"col": Color("029fae")})
+			ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(ocean)
 	else:
 		var pm2 := PlaneMesh.new()
 		pm2.size = b.size * 2.0
@@ -419,6 +428,8 @@ func _terrain(_outer: Rect2) -> void:
 	cap.fill(1000.0)
 	cut.fill(1000.0)
 	var edge_extra := TrackData.CURB + TrackData.RUNOFF + 0.8
+	# Hold a sandy shelf beyond the walls, then slope into the bay.
+	var beach := 12.0 if theme.hazard == "sea" else 0.0
 	# Ravines under gaps.
 	_ravines.clear()
 	for g in data.gaps:
@@ -457,7 +468,7 @@ func _terrain(_outer: Rect2) -> void:
 			if d < edge + _t_cell * 1.3:
 				cap[k] = minf(cap[k], low_y)
 			if not is_bridge:
-				support[k] = maxf(support[k], low_y - maxf(0.0, d - edge) / 1.6)
+				support[k] = maxf(support[k], low_y - maxf(0.0, d - edge - beach) / 1.6)
 				cut[k] = minf(cut[k], low_y + maxf(0.0, d - edge - 4.0) * 0.7))
 	# Combine with rolling hills.
 	var noise := FastNoiseLite.new()
@@ -476,6 +487,8 @@ func _terrain(_outer: Rect2) -> void:
 			var x := ox + ix * _t_cell
 			var z := oz + iz * _t_cell
 			var h := (noise.get_noise_2d(x, z) * 0.5 + 0.5) * amp - 0.5
+			if theme.hazard == "sea":
+				h -= 9.0
 			h = minf(h, cut[k])
 			h = maxf(h, support[k])
 			h = minf(h, cap[k])
@@ -654,7 +667,22 @@ func _scenery() -> void:
 	_build_grid()
 	var props: Array = theme.props
 	var buckets := {} # type -> Array[Transform3D]
-	var density := 1.0 if quality > 0 else 0.5
+	var density := 1.5 if quality > 0 else 0.85
+	# Mark the outside of tight bends. Local +Z faces the approaching driver.
+	if not data.def.has("mesh"):
+		buckets["chevron"] = []
+		for i in range(0, data.count, 8):
+			if absf(data.curv[i]) < 0.014 or data.in_gap[i]:
+				continue
+			var turn := signf(data.curv[i])
+			var right := data.right[i]
+			var outward := -right * turn
+			var at := data.pos[i] + outward * (data.half_w[i] + TrackData.CURB + TrackData.RUNOFF + 0.6)
+			var face := (-data.fwd[i] - outward * 0.85).normalized()
+			var frame := Basis.looking_at(-face, Vector3.UP)
+			frame.x *= turn
+			frame.y *= turn
+			buckets.chevron.append(Transform3D(frame, at + Vector3.UP * 1.98))
 	if not props.is_empty():
 		var step := 5
 		for i in range(0, data.count, step):
@@ -662,22 +690,32 @@ func _scenery() -> void:
 				if rng.randf() > 0.55 * density:
 					continue
 				var type: String = props[rng.randi() % props.size()]
-				var near := type in ["flag", "tent", "light", "lamp", "billboard", "stand"]
+				var near := type in ["palm", "bloom", "flag", "tent", "light", "lamp", "billboard", "stand"]
 				var dist := _clearance(i) + (rng.randf_range(1.0, 10.0) if near else rng.randf_range(3.0, 70.0))
 				var r := data.right[i]
 				var hor := Vector3(r.x, 0, r.z).normalized() * side
 				var p := Vector3(data.pos[i].x, 0.0, data.pos[i].z) + hor * dist
-				if not _free_spot(p, 1.5):
+				# Spread landmarks out over the lap instead of clustering at the grid.
+				if type in ["beacon", "pagoda", "balloon"] and buckets.has(type) and buckets[type].size() > 5.0 * i / data.count:
+					continue
+				if not _free_spot(p, 14.0 if type == "building" else 1.5):
 					continue
 				p.y = height_at(p.x, p.z) - 0.15
+				if type == "balloon":
+					p.y += rng.randf_range(38, 95)
+				if theme.hazard == "sea" and p.y < -1.6 and type != "beacon":
+					continue
 				var face := atan2(-hor.x, -hor.z) # face the track
 				var yaw := face if near else rng.randf() * TAU
 				var s := rng.randf_range(0.8, 1.3)
 				if not buckets.has(type):
 					buckets[type] = []
-				buckets[type].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), p))
+				var dims := Vector3.ONE * s
+				if type == "building":
+					dims = Vector3(12, rng.randf_range(12, 65), 12) * s
+				buckets[type].append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(dims), p))
 	# Grandstands near the start for every themed circuit with ground.
-	if has_ground and theme.hazard != "lava":
+	if has_ground and theme.hazard not in ["lava", "sea"]:
 		for k in range(-3, 4):
 			var d := k * 22.0 + 30.0
 			var i := data.idx_of_dist(d)
@@ -694,6 +732,8 @@ func _scenery() -> void:
 					buckets["stand"] = []
 				buckets["stand"].append(Transform3D(Basis(Vector3.UP, atan2(-hor.x, -hor.z)), p))
 	for type in buckets:
+		if buckets[type].is_empty():
+			continue
 		var mesh := PropLib.mesh_for(type)
 		if mesh == null:
 			continue
@@ -733,7 +773,7 @@ func _backdrop() -> void:
 		var p := Vector3(c.x + cos(a) * rr, 0, c.y + sin(a) * rr)
 		var s := Vector3.ONE
 		if type == "mountain":
-			var h := rng.randf_range(60, 190)
+			var h := rng.randf_range(48, 155) if theme.hazard != "sea" else rng.randf_range(15, 55)
 			s = Vector3(rng.randf_range(90, 170), h, rng.randf_range(90, 170))
 		elif type == "tower":
 			s = Vector3(rng.randf_range(25, 50), rng.randf_range(60, 200), rng.randf_range(25, 50))
@@ -791,6 +831,9 @@ func _sky_pillars_and_clouds() -> void:
 ## Sky look per theme: clouds by day, deep space at night. The forward
 ## Harbor Nights layout has a black hole; its reverse has a ringed giant.
 const SKY_FX := {
+	"ion": {"clouds": 0.0, "stars": 1.0, "planet": 1.0, "nebula": 0.85, "sun_size": 0.0},
+	"harvest": {"clouds": 0.38, "sun_size": 0.095, "cloud_col": Color("ffddac"), "cloud_shade": Color("cc7084")},
+	"grove": {"clouds": 0.48, "cloud_col": Color("ffd6e0"), "cloud_shade": Color("ba7fb1")},
 	"meadow": {"clouds": 0.55},
 	"forest": {"clouds": 0.7, "cloud_shade": Color(0.62, 0.68, 0.72)},
 	"stadium": {"clouds": 0.45},
@@ -834,8 +877,8 @@ static func make_environment(theme: Dictionary, quality: int, track_def: Diction
 	env.tonemap_white = 6.0
 	env.fog_enabled = true
 	env.fog_light_color = theme.fog
-	env.fog_density = theme.fog_density * 0.6
-	env.fog_sky_affect = 0.0 if theme.get("night", false) else 0.3
+	env.fog_density = theme.fog_density * 0.43
+	env.fog_sky_affect = 0.0 if theme.get("night", false) else 0.14
 	env.glow_enabled = quality > (1 if OS.has_feature("web") else 0)
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.05

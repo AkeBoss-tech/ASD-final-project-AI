@@ -2,12 +2,12 @@ class_name UIStyle
 extends RefCounted
 ## Shared fonts, colours and widget factories.
 
-const ACCENT := Color(1.0, 0.75, 0.1)
-const ACCENT2 := Color(0.2, 0.85, 1.0)
+const ACCENT := Color("ffcb44")
+const ACCENT2 := Color("57efd8")
 const HOT := Color(1.0, 0.3, 0.35)
-const PANEL := Color(0.06, 0.07, 0.12, 0.88)
+const PANEL := Color("08152af2")
 const TEXT := Color(0.97, 0.97, 1.0)
-const DIM := Color(0.65, 0.7, 0.8)
+const DIM := Color("bfd1e6")
 
 static var _font: FontVariation
 static var _font_plain: FontVariation
@@ -17,8 +17,8 @@ static func font() -> FontVariation:
 	if _font == null:
 		_font = FontVariation.new()
 		_font.base_font = ThemeDB.fallback_font
-		_font.variation_embolden = 0.9
-		_font.variation_transform = Transform2D(Vector2(1, 0), Vector2(-0.18, 1), Vector2.ZERO)
+		_font.variation_embolden = 0.62
+		_font.variation_transform = Transform2D(Vector2(1, 0), Vector2(-0.09, 1), Vector2.ZERO)
 		_font.spacing_glyph = 1
 	return _font
 
@@ -36,14 +36,14 @@ static func theme() -> Theme:
 	t.default_font = plain()
 	t.default_font_size = 20
 	var btn := StyleBoxFlat.new()
-	btn.bg_color = Color(0.1, 0.12, 0.2, 0.85)
-	btn.set_corner_radius_all(10)
-	btn.set_content_margin_all(12)
+	btn.bg_color = Color("122541ee")
+	btn.set_corner_radius_all(7)
+	btn.set_content_margin_all(9)
 	btn.border_color = Color(1, 1, 1, 0.08)
-	btn.set_border_width_all(2)
-	btn.skew = Vector2(-0.12, 0)
+	btn.set_border_width_all(1)
+	btn.skew = Vector2(-0.045, 0)
 	var hov := btn.duplicate() as StyleBoxFlat
-	hov.bg_color = Color(0.95, 0.65, 0.05, 0.95)
+	hov.bg_color = ACCENT
 	hov.border_color = Color(1, 1, 1, 0.9)
 	var press := hov.duplicate() as StyleBoxFlat
 	press.bg_color = Color(1.0, 0.85, 0.3)
@@ -65,9 +65,9 @@ static func theme() -> Theme:
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = PANEL
 	panel.set_corner_radius_all(14)
-	panel.set_content_margin_all(18)
-	panel.border_color = Color(1, 1, 1, 0.08)
-	panel.set_border_width_all(2)
+	panel.set_content_margin_all(16)
+	panel.border_color = Color("46617e")
+	panel.set_border_width_all(1)
 	t.set_stylebox("panel", "PanelContainer", panel)
 	t.set_stylebox("panel", "Panel", panel)
 	t.set_color("font_color", "Label", TEXT)
@@ -116,14 +116,17 @@ static func label(text: String, size := 22, color := TEXT, sporty := false, alig
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_font_override("font", font() if sporty else plain())
-	l.add_theme_constant_override("outline_size", maxi(4, size / 6))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", maxi(1, size / 16))
+	l.add_theme_color_override("font_outline_color", Color("060d1e99"))
+	l.add_theme_color_override("font_shadow_color", Color("030918aa"))
+	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.horizontal_alignment = align
 	return l
 
 static func button(text: String, cb: Callable, size := 24) -> Button:
 	var b := Button.new()
 	b.text = text
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_font_size_override("font_size", size)
 	b.pressed.connect(func(): Sfx.play("click", -6.0); cb.call())
 	b.focus_entered.connect(func(): Sfx.play("move", -12.0))

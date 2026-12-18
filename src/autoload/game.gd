@@ -58,7 +58,7 @@ var cups := {}      # cup_id -> best place (1..3) for each difficulty-agnostic
 var unlocked_all := false
 var credits := 0
 var owned: Array = ["sedan", "taxi", "van", "delivery", "truck", "suv"]
-var upgrades := {} # car_id -> {engine, turbo, tires, nitro}
+var upgrades := {} # car_id -> upgrade levels
 var last_award := 0
 var stats := {"races": 0, "wins": 0, "drifts": 0, "airtime": 0.0}
 
@@ -538,7 +538,7 @@ func unlock_hint(car: Dictionary) -> String:
 	return hint
 
 func is_cup_unlocked(cup_index: int) -> bool:
-	if unlocked_all or cup_index <= 1:
+	if unlocked_all or cup_index <= 1 or TrackDefs.CUPS[cup_index].id == "horizon":
 		return true
 	# Champion needs a podium in Turbo; Legend needs a podium in Champion.
 	var prev: String = TrackDefs.CUPS[cup_index - 1].id

@@ -34,35 +34,39 @@ func setup(c: Car, r: Node, is_compact: bool) -> void:
 		Game.apply_safe_area(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var s := 0.75 if compact else 1.0
+	# Keep the road visible between the two small instrument panels.
+	_plate(Vector2.ZERO, Vector2(14, 12), Vector2(206, 133) * s)
+	_plate(Vector2(1, 0), Vector2(-212 * s - 14, 12), Vector2(212, 115) * s)
 	# Position (top-left)
-	pos_label = UIStyle.label("1st", int(64 * s), UIStyle.ACCENT, true)
-	pos_label.position = Vector2(24, 8)
+	pos_label = UIStyle.label("1st", int(48 * s), UIStyle.ACCENT, true)
+	pos_label.position = Vector2(29, 11)
 	add_child(pos_label)
 	pos_of = UIStyle.label("/ 8", int(26 * s), UIStyle.TEXT, true)
-	pos_of.position = Vector2(24 + 118 * s, 44 * s)
+	pos_of.position = Vector2(24 + 118 * s, 34 * s)
 	add_child(pos_of)
-	lap_label = UIStyle.label("LAP 1/3", int(30 * s), UIStyle.TEXT, true)
-	lap_label.position = Vector2(26, 84 * s)
+	lap_label = UIStyle.label("LAP 1/3", int(23 * s), UIStyle.TEXT, true)
+	lap_label.position = Vector2(30, 63 * s + 6)
 	add_child(lap_label)
-	mode_label = UIStyle.label("", int(24 * s), UIStyle.ACCENT2, true)
-	mode_label.position = Vector2(26, 122 * s)
+	mode_label = UIStyle.label("", int(18 * s), UIStyle.ACCENT2, true)
+	mode_label.position = Vector2(30, 95 * s + 6)
 	add_child(mode_label)
 	# Times (top-right)
 	var tr := VBoxContainer.new()
-	_place(tr, Vector2(1, 0), Vector2(-260 * s - 20, 14), Vector2(260 * s, 120))
+	_place(tr, Vector2(1, 0), Vector2(-260 * s - 28, 14), Vector2(260 * s, 120))
 	tr.alignment = BoxContainer.ALIGNMENT_BEGIN
 	add_child(tr)
-	time_label = UIStyle.label("0:00.00", int(34 * s), UIStyle.TEXT, true, HORIZONTAL_ALIGNMENT_RIGHT)
-	lap_time_label = UIStyle.label("LAP 0:00.00", int(20 * s), UIStyle.DIM, false, HORIZONTAL_ALIGNMENT_RIGHT)
-	best_label = UIStyle.label("BEST --:--.--", int(20 * s), UIStyle.DIM, false, HORIZONTAL_ALIGNMENT_RIGHT)
+	time_label = UIStyle.label("0:00.00", int(29 * s), UIStyle.TEXT, true, HORIZONTAL_ALIGNMENT_RIGHT)
+	lap_time_label = UIStyle.label("LAP 0:00.00", int(17 * s), UIStyle.DIM, false, HORIZONTAL_ALIGNMENT_RIGHT)
+	best_label = UIStyle.label("BEST --:--.--", int(17 * s), UIStyle.DIM, false, HORIZONTAL_ALIGNMENT_RIGHT)
 	tr.add_child(time_label)
 	tr.add_child(lap_time_label)
 	tr.add_child(best_label)
 	# Leaderboard (left)
 	if not compact:
 		board = VBoxContainer.new()
-		board.position = Vector2(26, 170)
-		board.add_theme_constant_override("separation", 0)
+		board.position = Vector2(14, 153)
+		board.custom_minimum_size.x = 206
+		board.add_theme_constant_override("separation", 2)
 		add_child(board)
 	# Speed gauge (bottom-right)
 	gauge = Control.new()
@@ -70,14 +74,14 @@ func setup(c: Car, r: Node, is_compact: bool) -> void:
 	if touch_ui:
 		# Thumbs live in the bottom corners on phones: gauge goes bottom-centre.
 		s = 0.8
-		_place(gauge, Vector2(0.5, 1), Vector2(-120 * s, -150 * s - 4), Vector2(240, 150) * s)
+		_place(gauge, Vector2(0.5, 1), Vector2(-120 * s, -170 * s - 4), Vector2(240, 150) * s)
 	else:
 		_place(gauge, Vector2(1, 1), Vector2(-250 * s - 10, -160 * s - 6), Vector2(240, 150) * s)
 	gauge.draw.connect(_draw_gauge)
 	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(gauge)
 	speed_label = UIStyle.label("0", int(56 * s), UIStyle.TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
-	speed_label.position = Vector2(50, 46) * s
+	speed_label.position = Vector2(50, 36) * s
 	speed_label.size = Vector2(140, 60) * s
 	gauge.add_child(speed_label)
 	kmh_label = UIStyle.label("KM/H", int(16 * s), UIStyle.DIM, true, HORIZONTAL_ALIGNMENT_CENTER)
@@ -108,6 +112,18 @@ func setup(c: Car, r: Node, is_compact: bool) -> void:
 	_place(sub_label, Vector2(0.5, 1), Vector2(-450, -200) * s, Vector2(900, 40) * s)
 	sub_label.pivot_offset = sub_label.size * 0.5
 	add_child(sub_label)
+
+func _plate(anchor: Vector2, offset: Vector2, dimensions: Vector2) -> void:
+	var plate := Panel.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("061226d6")
+	style.set_corner_radius_all(9)
+	style.border_width_top = 3
+	style.border_color = UIStyle.ACCENT2
+	plate.add_theme_stylebox_override("panel", style)
+	_place(plate, anchor, offset, dimensions)
+	add_child(plate)
 
 func _place(c: Control, anchor: Vector2, offset: Vector2, sz: Vector2) -> void:
 	c.anchor_left = anchor.x
@@ -178,25 +194,34 @@ func _process(delta: float) -> void:
 	speed_label.text = str(kmh)
 	gauge.queue_redraw()
 	if board:
-		_update_board()
+		board.visible = show_pos
+		if show_pos:
+			_update_board()
 
 func _update_board() -> void:
 	var order: Array = race.standings()
-	var want := mini(order.size(), 8)
+	var want := mini(order.size(), 3)
+	var first := clampi(order.find(car) - 1, 0, order.size() - want)
 	while board.get_child_count() < want:
 		var l := UIStyle.label("", 18, UIStyle.TEXT)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("061226ba")
+		style.set_corner_radius_all(5)
+		style.content_margin_top = 4
+		style.content_margin_bottom = 4
+		l.add_theme_stylebox_override("normal", style)
 		board.add_child(l)
 	while board.get_child_count() > want:
 		var c := board.get_child(board.get_child_count() - 1)
 		board.remove_child(c)
 		c.queue_free()
 	for k in want:
-		var c: Car = order[k]
+		var c: Car = order[first + k]
 		var l: Label = board.get_child(k)
 		var tag := ""
 		if c.finished:
 			tag = "  · FIN"
-		l.text = "%d  %s%s" % [k + 1, c.driver_name, tag]
+		l.text = "  %02d     %s%s" % [first + k + 1, c.driver_name, tag]
 		var col := UIStyle.TEXT
 		if c == car:
 			col = UIStyle.ACCENT
@@ -208,27 +233,30 @@ func _update_board() -> void:
 
 func _draw_gauge() -> void:
 	var s := gauge.size.x / 240.0
-	var c := Vector2(120, 92) * s
+	var c := Vector2(120, 88) * s
 	var r := 78.0 * s
 	var a0 := PI * 0.8
 	var a1 := PI * 2.2
-	gauge.draw_arc(c, r, a0, a1, 48, Color(0, 0, 0, 0.55), 16 * s, true)
+	gauge.draw_circle(c, r, Color("061226d9"), true, -1, true)
 	var frac := clampf(absf(car.speed) / (car.top_speed * Car.BOOST_SPEED), 0.0, 1.0)
 	var col := UIStyle.ACCENT
 	if car.is_boosting():
 		col = Color(0.3, 0.9, 1.0)
-	gauge.draw_arc(c, r, a0, lerpf(a0, a1, frac), 48, col, 11 * s, true)
+	for i in 28:
+		var start := lerpf(a0, a1, i / 28.0)
+		var end := lerpf(a0, a1, (i + 0.83) / 28.0)
+		gauge.draw_arc(c, r, start, end, 5, col if i < frac * 28 else Color("354964"), 10 * s, true)
 	# Nitro bar
 	var bw := 190.0 * s
 	var bx := c.x - bw * 0.5
-	var by := 132.0 * s
+	var by := 134.0 * s
 	if car.nitro_on:
 		gauge.draw_rect(Rect2(bx - 2, by - 2, bw + 4, 14 * s + 4), Color(0, 0, 0, 0.6))
 		var ncol := Color(0.2, 0.7, 1.0) if not car.nitro_active else Color(1.0, 1.0, 1.0)
 		gauge.draw_rect(Rect2(bx, by, bw * car.nitro, 14 * s), ncol)
 		gauge.draw_string(UIStyle.font(), Vector2(bx, by - 4), "NITRO", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * s), UIStyle.DIM)
-	if car.drafting > 0.3:
-		gauge.draw_string(UIStyle.font(), Vector2(bx + bw * 0.55, by - 4), "SLIPSTREAM", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s), Color(0.5, 0.9, 1.0, car.drafting))
+	if car.drafting > 0.3 and not car.drifting:
+		gauge.draw_string(UIStyle.font(), Vector2(bx + bw * 0.62, by - 4), "SLIPSTREAM", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s), Color(0.5, 0.9, 1.0, car.drafting))
 	# Drift charge pips
 	if car.drifting:
 		for k in 3:

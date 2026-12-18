@@ -7,6 +7,8 @@ const KIT := "res://assets/kenney_car_kit/"
 
 const CARS := [
 	{"id": "sedan", "class": "C", "price": 0, "name": "Rookie", "model": KIT + "sedan.glb", "speed": 5, "accel": 5, "handling": 6, "drift": 5, "weight": 5, "color": Color(0.95, 0.75, 0.15), "blurb": "Friendly all-rounder. Kenny's first car."},
+	{"id": "comet", "class": "B", "price": 0, "name": "Comet RS", "body": "coupe", "speed": 5, "accel": 7, "handling": 7, "drift": 9, "weight": 4, "color": Color("f35a31"), "blurb": "Short wheelbase, quick turn-in and easy slides."},
+	{"id": "aero", "class": "S", "price": 11000, "name": "Aero 01", "body": "prototype", "speed": 10, "accel": 6, "handling": 9, "drift": 4, "weight": 3, "color": Color("14bdbc"), "blurb": "A long-tail prototype built for fast, clean lines."},
 	{"id": "hatch", "class": "B", "price": 2500, "name": "Hot Hatch", "model": KIT + "hatchbackSports.glb", "speed": 4, "accel": 9, "handling": 8, "drift": 7, "weight": 3, "color": Color(0.2, 0.7, 1.0), "blurb": "Explosive launch and darty steering."},
 	{"id": "sport", "class": "B", "price": 2500, "name": "Street Hawk", "model": KIT + "sedanSports.glb", "speed": 7, "accel": 6, "handling": 6, "drift": 8, "weight": 4, "color": Color(0.9, 0.15, 0.2), "blurb": "Born to slide sideways."},
 	{"id": "taxi", "class": "C", "price": 0, "name": "Cabbie", "model": KIT + "taxi.glb", "speed": 6, "accel": 6, "handling": 5, "drift": 6, "weight": 5, "color": Color(1.0, 0.8, 0.1), "blurb": "Knows every shortcut. Meter's running."},
@@ -22,6 +24,10 @@ const CARS := [
 	{"id": "future", "class": "A", "price": 6000, "name": "Neo Racer", "model": KIT + "raceFuture.glb", "speed": 9, "accel": 8, "handling": 8, "drift": 8, "weight": 3, "color": Color(0.6, 0.2, 0.9), "blurb": "Prototype from the year 3000.", "unlock": "rookie"},
 	{"id": "toro", "class": "S", "price": 12000, "name": "Toro V12", "model": "res://assets/kenney_racing_kit/raceCarOrange.glb", "speed": 10, "accel": 8, "handling": 7, "drift": 7, "weight": 5, "color": Color(1, 0.55, 0.0), "blurb": "Raging bull. Twelve cylinders of bad temper.", "unlock": "turbo", "yaw": 180.0, "length": 3.1, "paint_mat": "pylon"},
 	{"id": "kaiju", "class": "S", "price": 12000, "name": "Kaiju GT", "model": "res://assets/kenney_racing_kit/raceCarWhite.glb", "speed": 9, "accel": 10, "handling": 8, "drift": 7, "weight": 6, "color": Color(0.75, 0.78, 0.82), "blurb": "Monster grip. Monster launch.", "unlock": "champion", "yaw": 180.0, "length": 3.0, "paint_mat": "pylon"},
+	{"id":"flatbed", "class":"C", "price": 0, "name":"Sidewinder", "model": KIT+"deliveryFlat.glb", "speed": 6, "accel": 4, "handling": 4, "drift": 9, "weight": 7, "color": Color("11cbb2"), "blurb":"Light rear deck. Loves a long slide."},
+	{"id":"tractor", "class":"C", "price": 0, "name":"Haymaker", "model": KIT+"tractor.glb", "speed": 3, "accel": 9, "handling": 7, "drift": 3, "weight": 8, "color": Color("ed513b"), "blurb":"Short gearing and a huge launch."},
+	{"id":"hauler", "class":"B", "price": 2200, "name":"Long Haul", "model": KIT+"truckFlat.glb", "speed": 9, "accel": 5, "handling": 4, "drift": 7, "weight": 10, "color": Color("795bf1"), "blurb":"A freight train on the straights. Brake early."},
+	{"id":"patrol", "class":"A", "price": 5500, "unlock":"horizon", "name":"Crop Cop", "model": KIT+"tractorPolice.glb", "speed": 7, "accel": 10, "handling": 6, "drift": 8, "weight": 8, "color": Color("3883fa"), "blurb":"A turbo patrol tractor with punch out of bends."},
 ]
 
 ## Colors the AI field is painted with, so the grid looks lively.
@@ -47,6 +53,8 @@ const UPGRADES := [
 	{"id": "turbo", "name": "Turbo", "desc": "+6% acceleration per level"},
 	{"id": "tires", "name": "Tires", "desc": "+grip and steering per level"},
 	{"id": "nitro", "name": "Nitro", "desc": "Fills 25% faster per level"},
+	{"id": "brakes", "name": "Brakes", "desc": "+6% braking force per level"},
+	{"id": "drift", "name": "Drift", "desc": "+8% drift charge per level"},
 ]
 const UPGRADE_COST := [600, 1400, 2800]
 
